@@ -18,4 +18,6 @@ mod_logic/tests/spawner_from_stdin
 
 # Geode build
 build-win/
+build-android64/
+build-/
 *.geode

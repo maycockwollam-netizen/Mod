@@ -66,6 +66,10 @@ struct AABB {
 struct Obstacle {
     AABB box;
     ObstacleType type = ObstacleType::None;
+    // Portal chỉ áp dụng khi type == Portal (gọi khi đường cong xuyên qua).
+    bool is_gravity_portal = false;   // Gravity Portal — đảo trọng lực
+    float speed_mult = 1.0f;          // Speed Portal — nhân tốc độ
+    bool is_mini_portal = false;      // Size Portal — thu nhỏ hitbox
 };
 
 // Kết quả một tia: t (tham số dọc tia) của lần chạm gần nhất.
@@ -205,5 +209,15 @@ bool shouldHoldButton(
     float min_safe_dist = 30.0F,
     float base_threshold = 220.0F
 );
+
+// --- Chống rung / giới hạn CPS (Wave khe hẹp) ---
+// Đổi cps (giới hạn lần bấm/giây) -> cửa sổ tối thiểu giữa 2 lần đổi trạng thái (ms).
+inline float cpsToMinToggleMs(float cps) {
+    return 1000.0f / (cps > 1.0f ? cps : 1.0f);
+}
+// Lọc chống rung: nếu request đổi trạng thái nhưng chưa đủ min_change_ms kể từ
+// lần đổi trước thì GIỮ nguyên; nếu đủ thì flip và cập nhật last_change_ms.
+bool applyAntiJitter(bool current, bool desired, float& last_change_ms,
+                     double now_ms, float min_change_ms);
 
 }  // namespace gd_logics

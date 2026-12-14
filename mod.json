@@ -2,22 +2,20 @@
     "geode": "6.1.0",
     "gd": {
         "win": "2.2091",
-        "android": "2.2091",
-        "mac": "2.2091",
-        "ios": "2.2091"
+        "android": "2.2091"
     },
     "id": "netizen.gd-composer",
-    "name": "GD Composer",
-    "version": "v1.0.0",
+    "name": "GD Formula Bot (2 Đường Cong Vật Lý)",
+    "version": "v2.0.0",
     "developer": "maycockwollam-netizen",
-    "description": "AI Extreme Demon composer (Planner -> LayoutAgent -> FXAgent) + Bot tự chơi 2 tia.",
-    "tags": ["editor", "utility", "gameplay"],
+    "description": "Bot Play thuần C++ dùng 2 đường cong vật lý Hold/Release + xử lý Portal/Orb. Không cần backend AI.",
+    "tags": [
+        "gameplay",
+        "utility",
+        "bot"
+    ],
     "resources": {
-        "files": [
-            "resources/font/Roboto-Regular.ttf",
-            "resources/backend.zip",
-            "resources/_bootstrap.py"
-        ]
+        "files": []
     },
     "issues": {
         "info": [],

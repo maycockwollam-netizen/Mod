@@ -210,6 +210,42 @@ void test_wave_narrow_corridor_spam() {
 }
 
 
+
+void test_gravity_portal_flips() {
+    std::printf("--- gravity portal flips trajectory ---\n");
+    PlayerState ps;
+    ps.pos = {0.f, 0.f};
+    ps.mode = PlayerMode::Cube;
+    ps.vy = 0.f;
+    ps.speed = 1.f;
+    ps.radius = 6.f;
+    Obstacle g;
+    g.type = ObstacleType::Portal;
+    g.is_gravity_portal = true;
+    g.box = {4.f, -400.f, 10.f, 400.f};
+    std::vector<Obstacle> obs = {g};
+
+    Trajectory tr = predictTrajectory(ps, false, obs, 60, 1.0f);
+    // Sau Gravity Portal trọng lực đảo -> cube rơi xuống rồi BAY LÊN.
+    check(tr.end_y > tr.points[0].y,
+          "Gravity Portal: đường cong đổi hướng (sau portal đi lên)");
+    check(tr.points.size() > 2, "predictTrack qua portal vẫn chạy tiếp (không chặn)");
+}
+
+void test_anti_jitter() {
+    std::printf("--- wave anti-jitter min_toggle_ms ---\n");
+    float last_change_ms = -1e9f;   // bật toggle đầu tiên là hợp lệ
+    bool cur = false;
+    bool a = applyAntiJitter(cur, true, last_change_ms, 0.0, 40.0);
+    check(a == true, "toggle đầu tiên được phép (bật)");
+    bool b = applyAntiJitter(a, false, last_change_ms, 10.0, 40.0);
+    check(b == true, "trong cửa sổ 40ms -> giữ nguyên (chống rung)");
+    bool c = applyAntiJitter(b, false, last_change_ms, 50.0, 40.0);
+    check(c == false, "sau 40ms -> cho phép đổi (tắt)");
+    check(last_change_ms == 50.0f, "last_change_ms được cập nhật đúng");
+    check(cpsToMinToggleMs(8.f) == 125.f, "cpsToMinToggleMs(8)=125ms");
+}
+
 void test_predict_cube_parabola() {
     std::printf("--- predictTrajectory cube parabola ---\n");
     PlayerState ps;
@@ -327,6 +363,8 @@ int main() {
     test_predict_orb_detection();
     test_orb_override_hold();
     test_advanced_wave_clear();
+    test_gravity_portal_flips();
+    test_anti_jitter();
 
     std::printf("\n=== %d checks, %d failures ===\n", g_checks, g_failures);
     return g_failures == 0 ? 0 : 1;

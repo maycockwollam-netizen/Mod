@@ -159,15 +159,23 @@ Trajectory predictTrajectory(
 ) {
     float x = s.pos.x, y = s.pos.y, vy = s.vy;
     float r  = s.radius;
-    float dx = clampf(s.speed, 0.5f, 4.0f) * kBaseDxPerFrame * dt;
+    float sp = clampf(s.speed, 0.5f, 4.0f);
+    bool upside = s.is_upside_down;
     float g  = kGravityPerFrame2 * dt;
 
     Trajectory t;
     t.points.reserve(steps + 1);
     t.points.push_back({x, y});
     bool done = false;
+    std::vector<bool> portalApplied(obstacles.size(), false);
+
+    auto computeDX = [&]() { return sp * kBaseDxPerFrame * dt; };
 
     for (int i = 0; i < steps && x < s.pos.x + s.lookahead; ++i) {
+        float dx = computeDX();
+        float gv = upside ? g : -g;          // gravity khớp hướng upside_down
+        float thrust = upside ? -kShipThrust * dt : kShipThrust * dt;
+
         switch (s.mode) {
             case PlayerMode::Wave:
                 x += dx;
@@ -176,28 +184,26 @@ Trajectory predictTrajectory(
                 break;
             case PlayerMode::Cube:
                 x += dx;
-                // Nhảy = 1 xung khởi đầu (cube không lái giữa chừng); sau đó chỉ
-                // chịu trọng lực -> quỹ đạo parabol lên rồi rơi.
                 if (hold && i == 0)
-                    vy = s.is_upside_down ? -kJumpV : kJumpV;
+                    vy = upside ? -kJumpV : kJumpV;
                 else
-                    vy -= g;
+                    vy += gv;
                 y += vy * dt;
                 break;
             case PlayerMode::Ship:
                 x += dx;
-                vy += (-g + (hold ? kShipThrust * dt : 0.f));
+                vy += gv + (hold ? thrust : 0.f);
                 y += vy * dt;
                 break;
             case PlayerMode::UFO:
                 x += dx;
-                vy += (-g + (hold ? kUFOThrust * dt : 0.f));
+                vy += gv + (hold ? (upside ? -kUFOThrust * dt : kUFOThrust * dt) : 0.f);
                 y += vy * dt;
                 break;
             case PlayerMode::Ball: {
                 x += dx;
-                float dir = (hold ^ s.is_upside_down) ? 1.f : -1.f;
-                vy += dir * g;
+                float dir = (hold ^ upside) ? g : -g;
+                vy += dir;
                 y += vy * dt;
                 break;
             }
@@ -205,25 +211,47 @@ Trajectory predictTrajectory(
         if (vy > kMaxRise) vy = kMaxRise;
         if (vy < -kMaxFall) vy = -kMaxFall;
 
-        // Va chạm circle (x,y,r) vs từng obstacle rect trong tầm nhìn.
-        for (auto const& o : obstacles) {
+        // Va chạm circle (x,y,r) vs từng obstacle; Portal/Orb KHÔNG chặn.
+        for (std::size_t idx = 0; idx < obstacles.size(); ++idx) {
+            auto const& o = obstacles[idx];
             if (o.type == ObstacleType::None) continue;
             if (o.box.xmax < x - r || o.box.xmin > x + r) continue;
             if (o.box.ymax < y - r || o.box.ymin > y + r) continue;
             float cx = clampf(x, o.box.xmin, o.box.xmax);
             float cy = clampf(y, o.box.ymin, o.box.ymax);
             float ddx = x - cx, ddy = y - cy;
-            if (ddx * ddx + ddy * ddy <= r * r) {
+            bool touched = (ddx * ddx + ddy * ddy) <= r * r;
+            if (!touched) continue;
+
+            if (o.type == ObstacleType::Portal) {
+                // Xuyên portal: cập nhật vật lý CHỈ MỘT LẦN cho phần phía sau
+                // (tránh flip liên tục khi circle còn overlap portal cao).
+                if (!portalApplied[idx]) {
+                    if (o.is_gravity_portal) upside = !upside;
+                    if (o.speed_mult != 1.f) sp = clampf(sp * o.speed_mult, 0.5f, 4.0f);
+                    if (o.is_mini_portal) r = 5.f;
+                }
+                portalApplied[idx] = true;
+                continue;
+            }
+            if (o.type == ObstacleType::Orb) {
+                if (!t.orb_touch.hit) {
+                    PredictHit h;
+                    h.hit = true; h.type = o.type; h.point = {cx, cy};
+                    h.dist = x - s.pos.x;
+                    t.orb_touch = h;
+                }
+                continue;   // orb không chặn
+            }
+            // Hazard / Solid -> BLIV đầu tiên.
+            if (!t.hit.hit) {
                 PredictHit h;
                 h.hit = true; h.type = o.type; h.point = {cx, cy};
                 h.dist = x - s.pos.x;
-                if (o.type == ObstacleType::Orb) {
-                    if (!t.orb_touch.hit) t.orb_touch = h;
-                } else {
-                    if (!t.hit.hit) t.hit = h;
-                    done = true;
-                }
+                t.hit = h;
             }
+            done = true;
+            break;
         }
         t.points.push_back({x, y});
         if (done) break;
@@ -279,4 +307,16 @@ bool shouldHoldButton(
     if (sRel > sHold) return false;
     return held;
 }
+bool applyAntiJitter(bool current, bool desired, float& last_change_ms,
+                     double now_ms, float min_change_ms) {
+    if (desired != current) {
+        if (now_ms - last_change_ms >= min_change_ms) {
+            last_change_ms = static_cast<float>(now_ms);
+            return desired;
+        }
+        return current;
+    }
+    return desired;
+}
+
 }  // namespace gd_logics

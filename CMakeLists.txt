@@ -3,14 +3,10 @@ set(CMAKE_CXX_STANDARD 23)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
 set(CMAKE_CXX_VISIBILITY_PRESET hidden)
 
-project(GDComposer VERSION 1.0.0)
+project(GDComposer VERSION 2.0.0)
 
 file(GLOB_RECURSE SOURCES CONFIGURE_DEPENDS src/*.cpp)
-
-# mod_logic: toàn bộ file logic C++ của mod (trừ tests/ độc lập)
 list(APPEND SOURCES
-    ${CMAKE_CURRENT_SOURCE_DIR}/mod_logic/ai_client.cpp
-    ${CMAKE_CURRENT_SOURCE_DIR}/mod_logic/spawner.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/mod_logic/raycast_bot.cpp
 )
 

@@ -107,6 +107,9 @@ inline constexpr float kDangerWindow = 260.0F;
 inline constexpr float kCubeJumpWindow = 200.0F;
 // Cube: trần/vật cản trên gần dưới ngưỡng này -> CẤM nhảy (tránh đập đầu).
 inline constexpr float kCubeCeilingClearance = 90.0F;
+// Wave: hệ số co ngưỡng theo độ rộng hành lang (tổng 2 tia). Khe càng hẹp
+// ngưỡng càng co sát -> 2 tia spam push/release luân phiên, không bị kẹt.
+inline constexpr float kWaveAdaptiveFactor = 0.35F;
 
 // must_hold -> hành vi giữ nút ở chế độ hiện tại.
 //
@@ -116,10 +119,22 @@ inline constexpr float kCubeCeilingClearance = 90.0F;
 //   * cả hai bị chặn -> né về phía có không gian rộng hơn
 //   * cả hai trống -> giữ nguyên trạng thái đang giữ (duy trì cao độ)
 //
+// Wave thêm NGƯỠNG PHẢN XẠ THÍCH ỨNG: ngưỡng co theo độ rộng hành lang
+// (``threshold = clamp((dist_up+dist_down)*0.35, min_safe_dist, base_threshold)``)
+// nên khi gặp khe hẹp phải spam, 2 tia luân phiên pushButton/releaseButton
+// liên tục mà không bị kẹt khi cả 2 tia cùng gần tường.
+//
 // Cube (giữ nút = nhảy):
 //   * tia dưới chạm hazard trong cửa sổ nhảy -> giữ (nhảy)
 //   * tia trên chạm (trần) -> nhả (đừng nhảy vào trần)
 //   * còn lại -> nhả
-bool shouldHoldButton(BotMode mode, const RayScan& scan, bool held, float speed_mult = 1.0F);
+bool shouldHoldButton(
+    BotMode mode,
+    const RayScan& scan,
+    bool held,
+    float speed_mult = 1.0F,
+    float min_safe_dist = 30.0F,   // Wave: ngưỡng tối thiểu để không spam loạn
+    float base_threshold = 220.0F  // Wave: ngưỡng nền (rộng rãi) khi hành lang thoáng
+);
 
 }  // namespace gd_logics

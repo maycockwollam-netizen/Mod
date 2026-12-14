@@ -172,6 +172,44 @@ void test_hold_wave_ship() {
     check(shouldHoldButton(BotMode::Ship, clear, true), "trống + đang giữ -> giữ");
 }
 
+void test_wave_narrow_corridor_spam() {
+    std::printf("--- wave narrow corridor spam ---\n");
+    // Khe Wave hẹp: 2 tia đều gần tường trên/dưới, khoảng cách dao động nhanh
+    // quanh ngưỡng thích ứng -> bot phải spam giữ/nhả LUÂN PHIÊN qua khe.
+    int changes = 0;
+    bool held = false;
+    bool saw_hold = false, saw_release = false;
+    for (int i = 0; i < 60; ++i) {
+        float ph = (float)i * 0.6f;
+        float up = 30.f + 12.f * std::sin(ph);
+        float dn = 30.f + 12.f * std::cos(ph);
+        RayScan s;
+        s.type_up = ObstacleType::Hazard;   s.dist_up = up;
+        s.type_down = ObstacleType::Hazard; s.dist_down = dn;
+        bool hold = shouldHoldButton(BotMode::Wave, s, held, 1.0f, 25.f, 120.f);
+        if (hold != held) ++changes;
+        if (hold) saw_hold = true; else saw_release = true;
+        held = hold;
+    }
+    check(changes >= 10, "Wave khe hẹp: tia phải spam giữ/nhả liên tục qua khe");
+    check(saw_hold && saw_release,
+          "Wave khe hẹp: có cả lúc giữ lẫn lúc nhả (không kẹt 1 trạng thái)");
+
+    // Hành lang RỘNG (cả 2 tia xa): không được spam loạn -> giữ trạng thái.
+    int steady_changes = 0;
+    bool steady = false;
+    for (int i = 0; i < 20; ++i) {
+        RayScan s;
+        s.type_up = ObstacleType::Hazard;   s.dist_up = 400.f;
+        s.type_down = ObstacleType::Hazard; s.dist_down = 410.f;
+        bool hold = shouldHoldButton(BotMode::Wave, s, steady, 1.0f, 25.f, 120.f);
+        if (hold != steady) ++steady_changes;
+        steady = hold;
+    }
+    check(steady_changes == 0, "Wave hành lang thoáng: giữ nguyên trạng thái");
+}
+
+
 void test_hold_cube() {
     std::printf("--- shouldHoldButton cube ---\n");
 
@@ -201,6 +239,7 @@ int main() {
     test_scan_no_obstacles();
     test_hold_wave_ship();
     test_hold_cube();
+    test_wave_narrow_corridor_spam();
 
     std::printf("\n=== %d checks, %d failures ===\n", g_checks, g_failures);
     return g_failures == 0 ? 0 : 1;

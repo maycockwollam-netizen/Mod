@@ -93,33 +93,55 @@ RayScan scan_dual_rays(Vec2 pos, std::span<const Obstacle> obstacles, float look
     return scan;
 }
 
-bool shouldHoldButton(BotMode mode, const RayScan& scan, bool held, float speed_mult) {
-    const float danger = kDangerWindow * std::clamp(speed_mult, 0.25F, 4.0F);
-    const bool up_blocked = scan.type_up != ObstacleType::None && scan.dist_up <= danger;
-    const bool down_blocked = scan.type_down != ObstacleType::None && scan.dist_down <= danger;
+bool shouldHoldButton(
+    BotMode mode,
+    const RayScan& scan,
+    bool held,
+    float speed_mult,
+    float min_safe_dist,
+    float base_threshold
+) {
+    const float sp = std::clamp(speed_mult, 0.25F, 4.0F);
+    const float danger = kDangerWindow * sp;
 
     switch (mode) {
-        case BotMode::Wave:
-        case BotMode::Ship: {
-            if (down_blocked && !up_blocked) return true;    // cản dưới -> bay lên
-            if (up_blocked && !down_blocked) return false;   // cản trên -> hạ xuống
-            if (down_blocked && up_blocked) {
-                // Bị kẹp cả trên lẫn dưới: né về phía có khoảng trống lớn hơn.
+        case BotMode::Wave: {
+            // NGƯỠNG PHẢN XẠ THÍCH ỨNG theo độ rộng hành lang: tổng 2 tia co
+            // ngưỡng sát lại khi khe hẹp -> 2 tia luân phiên giữ/nhả liên tục.
+            float corridor = scan.dist_up + scan.dist_down;
+            float thresh = std::clamp(
+                corridor * kWaveAdaptiveFactor,
+                min_safe_dist * sp,
+                base_threshold * sp
+            );
+            const bool up = scan.type_up != ObstacleType::None && scan.dist_up <= thresh;
+            const bool down = scan.type_down != ObstacleType::None && scan.dist_down <= thresh;
+            if (down && !up) return true;     // cản dưới -> giữ (bay lên)
+            if (up && !down) return false;    // cản trên -> nhả (hạ xuống)
+            if (down && up) {
+                // Kẹp cả 2: né về phía có khoảng trống lớn hơn; khi khe hẹp
+                // ngưỡng co nhỏ nên dist dao động -> tự spam đảo chiều.
                 return scan.dist_down < scan.dist_up;
             }
-            return held;  // an toàn: giữ nguyên trạng thái, không nhồi nút
+            return held;  // hành lang thoáng: giữ nguyên trạng thái
+        }
+        case BotMode::Ship: {
+            const bool up_blocked = scan.type_up != ObstacleType::None && scan.dist_up <= danger;
+            const bool down_blocked = scan.type_down != ObstacleType::None && scan.dist_down <= danger;
+            if (down_blocked && !up_blocked) return true;    // cản dưới -> bay lên
+            if (up_blocked && !down_blocked) return false;   // cản trên -> hạ xuống
+            if (down_blocked && up_blocked) return scan.dist_down < scan.dist_up;
+            return held;  // an toàn: giữ nguyên trạng thái
         }
         case BotMode::Cube: {
-            const float jump_win = kCubeJumpWindow * std::clamp(speed_mult, 0.25F, 4.0F);
-            const float ceil_clear = kCubeCeilingClearance * std::clamp(speed_mult, 0.25F, 4.0F);
+            const float jump_win = kCubeJumpWindow * sp;
+            const float ceil_clear = kCubeCeilingClearance * sp;
             const bool spike_ahead =
                 scan.type_down != ObstacleType::None && scan.dist_down <= jump_win;
             const bool ceiling_near =
                 scan.type_up != ObstacleType::None && scan.dist_up <= ceil_clear;
-            // Trần/vật cản trên quá gần -> CẤM nhảy (đập đầu chết).
-            if (ceiling_near) return false;
-            // Có gai ngay trước chân -> nhảy.
-            if (spike_ahead) return true;
+            if (ceiling_near) return false;   // trần quá gần -> cấm nhảy
+            if (spike_ahead) return true;     // gai ngay trước chân -> nhảy
             return false;
         }
     }

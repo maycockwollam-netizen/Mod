@@ -1,8 +1,4 @@
-// main.cpp — GD Formula Bot (thuần C++, 2 đường cong vật lý).
-// PlayLayer: đọc m_objects, phân loại Hazard/Solid/Orb/Portal (gravity/speed/
-// size), mô phỏng 2 nhánh Giữ/Thả bằng predictTrajectory -> shouldHoldButton,
-// chống rung Wave (giới hạn CPS), vẽ 2 đường cong + khung hitbox.
-// PauseLayer: nút bật/tắt nhanh trên màn hình Pause (setSavedValue).
+// main.cpp — GD Formula Bot (fixed: world-space CCDrawNode, real GameObjectType, clean PauseLayer)
 #include <Geode/Geode.hpp>
 #include <Geode/Modify.hpp>
 #include <Geode/binding/PlayLayer.hpp>
@@ -14,6 +10,7 @@
 #include <Geode/cocos/draw_nodes/CCDrawNode.h>
 #include <Geode/ui/Button.hpp>
 
+#include <algorithm>
 #include <cmath>
 #include <vector>
 
@@ -21,9 +18,6 @@
 
 using namespace geode::prelude;
 
-// ------------------------------------------------------------------ //
-// Trạng thái bot (persist qua setSavedValue)
-// ------------------------------------------------------------------ //
 static bool botEnabledVal()   { return Mod::get()->getSavedValue<bool>("bot_enabled", false); }
 static bool showCurvesVal()   { return Mod::get()->getSavedValue<bool>("show_curves", true); }
 static bool showHitboxesVal() { return Mod::get()->getSavedValue<bool>("show_hitboxes", true); }
@@ -31,30 +25,6 @@ static float waveCpsVal()     { return Mod::get()->getSavedValue<float>("wave_cp
 static void saveBoolVal(char const* k, bool v) { Mod::get()->setSavedValue(k, v); }
 
 namespace {
-bool isHazardId(int id) { return id == 1 || id == 2 || id == 3; }
-bool isPortalId(int id) {
-    return id == 12 || id == 13 || id == 14 || id == 15 ||
-           id == 16 || id == 17 || id == 18 || id == 99;
-}
-bool isOrbId(int id) {
-    // vàng/xanh dương/hồng/đỏ/đen/xanh lá (heuristic — calibrate trong GD)
-    return id == 1022 || id == 1292 || id == 1331 || id == 1759 || id == 1904;
-}
-// Portal phụ thuộc: gravity / speed / size
-bool isGravityPortalId(int id) { return id == 990; }
-bool isMiniPortalId(int id)    { return id == 101 || id == 111; }
-float speedMultOf(int id) {
-    switch (id) {
-        case 200: return 2.0f;   // 2x
-        case 201: return 0.5f;   // 0.5x
-        case 202: return 3.0f;   // 3x
-        case 203: return 1.0f;   // 1x
-        case 2853: return 0.75f; // ?
-        default: return 1.0f;
-    }
-}
-bool isSpeedPortalId(int id) { return id == 200 || id == 201 || id == 202 || id == 203; }
-
 gd_logics::PlayerMode toMode(PlayerObject* p) {
     if (p->m_isDart) return gd_logics::PlayerMode::Wave;
     if (p->m_isShip) return gd_logics::PlayerMode::Ship;
@@ -62,14 +32,53 @@ gd_logics::PlayerMode toMode(PlayerObject* p) {
     if (p->m_isBall) return gd_logics::PlayerMode::Ball;
     return gd_logics::PlayerMode::Cube;
 }
-}  // namespace
 
-static CCDrawNode* s_debug = nullptr;
+bool classifyObject(GameObject* o, gd_logics::Obstacle& ob) {
+    auto t = o->m_objectType;
+    if (t == GameObjectType::Decoration) return false;
+
+    if (t == GameObjectType::Hazard || t == GameObjectType::AnimatedHazard) {
+        ob.type = gd_logics::ObstacleType::Hazard;
+        return true;
+    }
+    // Orb / ring các loại (SDK v6.1.0: YellowJumpRing, PinkJumpRing, RedJumpRing,
+    // GreenRing, DropRing, DashRing, GravityDashRing; không có BlueJumpRing).
+    if (t == GameObjectType::YellowJumpRing || t == GameObjectType::PinkJumpRing ||
+        t == GameObjectType::RedJumpRing    || t == GameObjectType::GreenRing ||
+        t == GameObjectType::DropRing       || t == GameObjectType::DashRing ||
+        t == GameObjectType::GravityDashRing) {
+        ob.type = gd_logics::ObstacleType::Orb;
+        return true;
+    }
+    if (t == GameObjectType::InverseGravityPortal || t == GameObjectType::NormalGravityPortal) {
+        ob.type = gd_logics::ObstacleType::Portal;
+        ob.is_gravity_portal = true;
+        return true;
+    }
+    if (t == GameObjectType::MiniSizePortal || t == GameObjectType::RegularSizePortal) {
+        ob.type = gd_logics::ObstacleType::Portal;
+        ob.is_mini_portal = true;
+        return true;
+    }
+    if (t == GameObjectType::CubePortal || t == GameObjectType::ShipPortal ||
+        t == GameObjectType::BallPortal || t == GameObjectType::UfoPortal  ||
+        t == GameObjectType::WavePortal) {
+        ob.type = gd_logics::ObstacleType::Portal;
+        return true;
+    }
+    if (t == GameObjectType::Solid || t == GameObjectType::Slope) {
+        ob.type = gd_logics::ObstacleType::Solid;
+        return true;
+    }
+    return false;
+}
+}  // namespace
 
 class $modify(PlayLayer) {
     struct Fields {
         bool m_held = false;
         float m_toggleTimer = 0.f;
+        CCDrawNode* m_debug = nullptr;
         std::vector<gd_logics::Obstacle> m_obs;
         std::vector<gd_logics::Vec2> m_holdPts, m_relPts;
         bool m_holdHazard = false, m_relHazard = false;
@@ -83,15 +92,14 @@ class $modify(PlayLayer) {
 
         gd_logics::PlayerState st;
         st.pos = {pos.x, pos.y};
-        st.vy = 0.f;
+        st.vy = static_cast<float>(player->m_yVelocity);
         st.mode = toMode(player);
-        st.speed = 1.0f;
-        st.is_upside_down = false;   // cập nhật từ player khi cần (calibrate)
-        st.is_mini = false;
-        st.radius = 6.f;
+        st.speed = static_cast<float>(player->m_playerSpeed);
+        st.is_upside_down = player->m_isUpsideDown;
+        st.is_mini = (player->m_vehicleSize < 0.8f);
+        st.radius = st.is_mini ? 4.f : 6.f;
         st.lookahead = 500.f;
 
-        // Đọc vật cản thật trong tầm nhìn.
         m_fields->m_obs.clear();
         if (this->m_objects) {
             for (GameObject* o : CCArrayExt<GameObject*>(this->m_objects)) {
@@ -101,22 +109,14 @@ class $modify(PlayLayer) {
                 if (r.size.width <= 0.f || r.size.height <= 0.f) continue;
                 if (r.getMaxX() < pos.x - 30.f || r.getMinX() > pos.x + 500.f)
                     continue;
+
                 gd_logics::Obstacle ob;
                 ob.box = {r.getMinX(), r.getMinY(), r.getMaxX(), r.getMaxY()};
-                ob.type = gd_logics::ObstacleType::Solid;
-                int id = o->m_objectID;
-                if (isHazardId(id)) ob.type = gd_logics::ObstacleType::Hazard;
-                else if (isPortalId(id)) {
-                    ob.type = gd_logics::ObstacleType::Portal;
-                    ob.is_gravity_portal = isGravityPortalId(id);
-                    ob.speed_mult = speedMultOf(id);
-                    ob.is_mini_portal = isMiniPortalId(id);
-                } else if (isOrbId(id)) ob.type = gd_logics::ObstacleType::Orb;
+                if (!classifyObject(o, ob)) continue;
                 m_fields->m_obs.push_back(ob);
             }
         }
 
-        // Mô phỏng 2 nhánh để vẽ + quyết định.
         auto ht = gd_logics::predictTrajectory(st, true, m_fields->m_obs);
         auto rt = gd_logics::predictTrajectory(st, false, m_fields->m_obs);
         m_fields->m_holdPts = ht.points;
@@ -130,99 +130,111 @@ class $modify(PlayLayer) {
         bool final = desired;
         if (st.mode == gd_logics::PlayerMode::Wave && desired != m_fields->m_held) {
             float minSec = gd_logics::cpsToMinToggleMs(waveCpsVal()) / 1000.f;
-            m_fields->m_toggleTimer += dt ? dt : 1.f / 60.f;
+            m_fields->m_toggleTimer += dt > 0.f ? dt : (1.f / 60.f);
             if (m_fields->m_toggleTimer < minSec) final = m_fields->m_held;
             else m_fields->m_toggleTimer = 0.f;
         }
-        if (final && !m_fields->m_held) player->pushButton(PlayerButton::Jump);
-        else if (!final && m_fields->m_held) player->releaseButton(PlayerButton::Jump);
-        m_fields->m_held = final;
+        if (final != m_fields->m_held) {
+            this->handleButton(final, 1, true);
+            m_fields->m_held = final;
+        }
     }
 
     void draw() {
         PlayLayer::draw();
+        if (!this->m_objectLayer) return;
+
         if (!showCurvesVal() && !showHitboxesVal()) {
-            if (s_debug) { s_debug->removeFromParent(); s_debug = nullptr; }
+            if (m_fields->m_debug) m_fields->m_debug->clear();
             return;
         }
-        if (!s_debug) { s_debug = CCDrawNode::create(); this->addChild(s_debug, 80); }
-        s_debug->clear();
+        if (!m_fields->m_debug) {
+            m_fields->m_debug = CCDrawNode::create();
+            this->m_objectLayer->addChild(m_fields->m_debug, 999);
+        }
+        auto* dbg = m_fields->m_debug;
+        dbg->clear();
 
-        auto polyline = [this](std::vector<gd_logics::Vec2> const& pts, ccColor4F c) {
+        auto polyline = [dbg](std::vector<gd_logics::Vec2> const& pts, ccColor4F c) {
             for (std::size_t i = 0; i + 1 < pts.size(); ++i)
-                s_debug->drawSegment({pts[i].x, pts[i].y}, {pts[i + 1].x, pts[i + 1].y}, 1.f, c);
+                dbg->drawSegment({pts[i].x, pts[i].y}, {pts[i + 1].x, pts[i + 1].y}, 1.2f, c);
         };
         if (showCurvesVal()) {
             polyline(m_fields->m_holdPts,
                      m_fields->m_holdHazard ? ccColor4F{1, 0, 0, 1} : ccColor4F{0, 1, 0, 1});
-            ccColor4F rc = {0, 1, 0, 0.6f};
-            if (m_fields->m_relHazard) rc = {1, 0, 0, 0.6f};
-            polyline(m_fields->m_relPts, rc);
+            polyline(m_fields->m_relPts,
+                     m_fields->m_relHazard ? ccColor4F{1, 0, 0, 0.7f} : ccColor4F{0, 1, 0, 0.7f});
         }
         if (showHitboxesVal()) {
-            auto box = [this](gd_logics::AABB const& b, ccColor4F c) {
-                float x0 = b.xmin, x1 = b.xmax, y0 = b.ymin, y1 = b.ymax;
-                s_debug->drawSegment({x0, y0}, {x1, y0}, 1.f, c);
-                s_debug->drawSegment({x1, y0}, {x1, y1}, 1.f, c);
-                s_debug->drawSegment({x1, y1}, {x0, y1}, 1.f, c);
-                s_debug->drawSegment({x0, y1}, {x0, y0}, 1.f, c);
+            auto box = [dbg](gd_logics::AABB const& b, ccColor4F c) {
+                dbg->drawSegment({b.xmin, b.ymin}, {b.xmax, b.ymin}, 1.0f, c);
+                dbg->drawSegment({b.xmax, b.ymin}, {b.xmax, b.ymax}, 1.0f, c);
+                dbg->drawSegment({b.xmax, b.ymax}, {b.xmin, b.ymax}, 1.0f, c);
+                dbg->drawSegment({b.xmin, b.ymax}, {b.xmin, b.ymin}, 1.0f, c);
             };
             for (auto const& ob : m_fields->m_obs) {
-                ccColor4F c = {1, 0, 0, 1};
-                if (ob.type == gd_logics::ObstacleType::Orb ||
-                    ob.type == gd_logics::ObstacleType::Portal)
-                    c = {0, 0.5f, 1, 1};
-                else if (ob.type == gd_logics::ObstacleType::Solid)
-                    c = {0.6f, 0.6f, 0.6f, 1};
+                ccColor4F c = {0.6f, 0.6f, 0.6f, 1.f};
+                if (ob.type == gd_logics::ObstacleType::Hazard) c = {1, 0, 0, 1};
+                else if (ob.type == gd_logics::ObstacleType::Orb ||
+                         ob.type == gd_logics::ObstacleType::Portal) c = {0, 0.6f, 1, 1};
                 box(ob.box, c);
             }
         }
     }
 };
 
-// ------------------------------------------------------------------ //
-// PauseLayer: bật/tắt nhanh cho cảm ứng điện thoại
-// ------------------------------------------------------------------ //
 class $modify(PauseLayer) {
     void customSetup() {
         PauseLayer::customSetup();
 
-        float w = CCDirector::get()->getWinSize().width;
-        auto win = CCDirector::get()->getWinSize();
-        float cx = w / 2.f, cy = win.height - 70.f;
+        float lx = 78.f;
 
-                auto botBtn = geode::Button::createWithLabel(
-            botEnabledVal() ? "Bot: ON" : "Bot: OFF", "bigFont.fnt",
-            [](geode::Button*) { saveBoolVal("bot_enabled", !botEnabledVal()); });
-        botBtn->setPosition({cx, cy + 40.f});
-        this->addChild(botBtn);
+        // Tạo button + lấy label BM và cập nhật ON/OFF ngay khi bấm
+        auto makeBtn = [lx](std::string base, std::string key, bool cur, float y) {
+            auto lbl = CCLabelBMFont::create((cur ? base + ": ON" : base + ": OFF").c_str(), "bigFont.fnt");
+            auto* btn = geode::Button::createWithNode(
+                lbl,
+                [key, base, lbl](geode::Button*) {
+                    bool next = !Mod::get()->getSavedValue<bool>(key, false);
+                    Mod::get()->setSavedValue(key, next);
+                    lbl->setString((next ? base + ": ON" : base + ": OFF").c_str());
+                });
+            btn->setScale(0.45f);
+            btn->setPosition({lx, y});
+            return btn;
+        };
 
-        auto curveBtn = geode::Button::createWithLabel(
-            showCurvesVal() ? "Curves: ON" : "Curves: OFF", "bigFont.fnt",
-            [](geode::Button*) { saveBoolVal("show_curves", !showCurvesVal()); });
-        curveBtn->setPosition({cx, cy + 10.f});
-        this->addChild(curveBtn);
+        auto* botBtn = makeBtn("Bot", "bot_enabled", botEnabledVal(), 150.f);
+        this->addChild(botBtn, 100);
+        auto* curveBtn = makeBtn("Curves", "show_curves", showCurvesVal(), 125.f);
+        this->addChild(curveBtn, 100);
+        auto* hitBtn = makeBtn("Hitbox", "show_hitboxes", showHitboxesVal(), 100.f);
+        this->addChild(hitBtn, 100);
 
-        auto hitBtn = geode::Button::createWithLabel(
-            showHitboxesVal() ? "Hitboxes: ON" : "Hitboxes: OFF", "bigFont.fnt",
-            [](geode::Button*) { saveBoolVal("show_hitboxes", !showHitboxesVal()); });
-        hitBtn->setPosition({cx, cy - 20.f});
-        this->addChild(hitBtn);
+        auto* cpsLbl = CCLabelBMFont::create(
+            fmt::format("CPS: {}", static_cast<int>(waveCpsVal())).c_str(), "bigFont.fnt");
+        cpsLbl->setScale(0.42f);
+        cpsLbl->setPosition({lx, 75.f});
+        this->addChild(cpsLbl, 100);
 
-        auto cpsMinus = geode::Button::createWithLabel("CPS -", "bigFont.fnt",
-            [](geode::Button*) {
-                Mod::get()->setSavedValue("wave_cps_limit",
-                    std::max(1.0f, waveCpsVal() - 1.0f));
+        auto* cpsMinus = geode::Button::createWithLabel("-", "bigFont.fnt",
+            [cpsLbl](geode::Button*) {
+                float v = std::max(1.0f, waveCpsVal() - 1.0f);
+                Mod::get()->setSavedValue("wave_cps_limit", v);
+                cpsLbl->setString(fmt::format("CPS: {}", static_cast<int>(v)).c_str());
             });
-        cpsMinus->setPosition({cx - 60.f, cy - 60.f});
-        this->addChild(cpsMinus);
+        cpsMinus->setScale(0.45f);
+        cpsMinus->setPosition({lx - 38.f, 75.f});
+        this->addChild(cpsMinus, 100);
 
-        auto cpsPlus = geode::Button::createWithLabel("CPS +", "bigFont.fnt",
-            [](geode::Button*) {
-                Mod::get()->setSavedValue("wave_cps_limit",
-                    std::min(20.0f, waveCpsVal() + 1.0f));
+        auto* cpsPlus = geode::Button::createWithLabel("+", "bigFont.fnt",
+            [cpsLbl](geode::Button*) {
+                float v = std::min(20.0f, waveCpsVal() + 1.0f);
+                Mod::get()->setSavedValue("wave_cps_limit", v);
+                cpsLbl->setString(fmt::format("CPS: {}", static_cast<int>(v)).c_str());
             });
-        cpsPlus->setPosition({cx + 60.f, cy - 60.f});
-        this->addChild(cpsPlus);
+        cpsPlus->setScale(0.45f);
+        cpsPlus->setPosition({lx + 38.f, 75.f});
+        this->addChild(cpsPlus, 100);
     }
 };

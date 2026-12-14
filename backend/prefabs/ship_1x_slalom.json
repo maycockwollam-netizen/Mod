@@ -1,0 +1,320 @@
+{
+  "id": "ship_1x_slalom",
+  "mode": "ship",
+  "speed": "1x",
+  "width": 420,
+  "entry_y": 60,
+  "exit_y": 60,
+  "safe_corridor": {
+    "y_min": 0,
+    "y_max": 130
+  },
+  "objects": [
+    {
+      "id": 8,
+      "dx": 15,
+      "dy": -35,
+      "rot": 0,
+      "color_role": "fill",
+      "group_var": "$G3"
+    },
+    {
+      "id": 8,
+      "dx": 45,
+      "dy": -35,
+      "rot": 0,
+      "color_role": "fill",
+      "group_var": "$G3"
+    },
+    {
+      "id": 8,
+      "dx": 75,
+      "dy": -35,
+      "rot": 0,
+      "color_role": "fill",
+      "group_var": "$G3"
+    },
+    {
+      "id": 8,
+      "dx": 105,
+      "dy": -35,
+      "rot": 0,
+      "color_role": "fill",
+      "group_var": "$G3"
+    },
+    {
+      "id": 8,
+      "dx": 135,
+      "dy": -35,
+      "rot": 0,
+      "color_role": "fill",
+      "group_var": "$G3"
+    },
+    {
+      "id": 8,
+      "dx": 165,
+      "dy": -35,
+      "rot": 0,
+      "color_role": "fill",
+      "group_var": "$G3"
+    },
+    {
+      "id": 8,
+      "dx": 195,
+      "dy": -35,
+      "rot": 0,
+      "color_role": "fill",
+      "group_var": "$G3"
+    },
+    {
+      "id": 8,
+      "dx": 225,
+      "dy": -35,
+      "rot": 0,
+      "color_role": "fill",
+      "group_var": "$G3"
+    },
+    {
+      "id": 8,
+      "dx": 255,
+      "dy": -35,
+      "rot": 0,
+      "color_role": "fill",
+      "group_var": "$G3"
+    },
+    {
+      "id": 8,
+      "dx": 285,
+      "dy": -35,
+      "rot": 0,
+      "color_role": "fill",
+      "group_var": "$G3"
+    },
+    {
+      "id": 8,
+      "dx": 315,
+      "dy": -35,
+      "rot": 0,
+      "color_role": "fill",
+      "group_var": "$G3"
+    },
+    {
+      "id": 8,
+      "dx": 345,
+      "dy": -35,
+      "rot": 0,
+      "color_role": "fill",
+      "group_var": "$G3"
+    },
+    {
+      "id": 8,
+      "dx": 375,
+      "dy": -35,
+      "rot": 0,
+      "color_role": "fill",
+      "group_var": "$G3"
+    },
+    {
+      "id": 8,
+      "dx": 15,
+      "dy": 135,
+      "rot": 0,
+      "color_role": "fill",
+      "group_var": "$G3"
+    },
+    {
+      "id": 8,
+      "dx": 45,
+      "dy": 135,
+      "rot": 0,
+      "color_role": "fill",
+      "group_var": "$G3"
+    },
+    {
+      "id": 8,
+      "dx": 75,
+      "dy": 135,
+      "rot": 0,
+      "color_role": "fill",
+      "group_var": "$G3"
+    },
+    {
+      "id": 8,
+      "dx": 105,
+      "dy": 135,
+      "rot": 0,
+      "color_role": "fill",
+      "group_var": "$G3"
+    },
+    {
+      "id": 8,
+      "dx": 135,
+      "dy": 135,
+      "rot": 0,
+      "color_role": "fill",
+      "group_var": "$G3"
+    },
+    {
+      "id": 8,
+      "dx": 165,
+      "dy": 135,
+      "rot": 0,
+      "color_role": "fill",
+      "group_var": "$G3"
+    },
+    {
+      "id": 8,
+      "dx": 195,
+      "dy": 135,
+      "rot": 0,
+      "color_role": "fill",
+      "group_var": "$G3"
+    },
+    {
+      "id": 8,
+      "dx": 225,
+      "dy": 135,
+      "rot": 0,
+      "color_role": "fill",
+      "group_var": "$G3"
+    },
+    {
+      "id": 8,
+      "dx": 255,
+      "dy": 135,
+      "rot": 0,
+      "color_role": "fill",
+      "group_var": "$G3"
+    },
+    {
+      "id": 8,
+      "dx": 285,
+      "dy": 135,
+      "rot": 0,
+      "color_role": "fill",
+      "group_var": "$G3"
+    },
+    {
+      "id": 8,
+      "dx": 315,
+      "dy": 135,
+      "rot": 0,
+      "color_role": "fill",
+      "group_var": "$G3"
+    },
+    {
+      "id": 8,
+      "dx": 345,
+      "dy": 135,
+      "rot": 0,
+      "color_role": "fill",
+      "group_var": "$G3"
+    },
+    {
+      "id": 8,
+      "dx": 375,
+      "dy": 135,
+      "rot": 0,
+      "color_role": "fill",
+      "group_var": "$G3"
+    },
+    {
+      "id": 8,
+      "dx": 405,
+      "dy": 135,
+      "rot": 0,
+      "color_role": "fill",
+      "group_var": "$G3"
+    },
+    {
+      "id": 1,
+      "dx": 90,
+      "dy": -14,
+      "rot": 0,
+      "color_role": "hazard",
+      "group_var": "$G2"
+    },
+    {
+      "id": 1,
+      "dx": 150,
+      "dy": 156,
+      "rot": 0,
+      "color_role": "hazard",
+      "group_var": "$G2"
+    },
+    {
+      "id": 1,
+      "dx": 240,
+      "dy": -14,
+      "rot": 0,
+      "color_role": "hazard",
+      "group_var": "$G2"
+    },
+    {
+      "id": 1,
+      "dx": 300,
+      "dy": 156,
+      "rot": 0,
+      "color_role": "hazard",
+      "group_var": "$G2"
+    },
+    {
+      "id": 8,
+      "dx": 15,
+      "dy": 65,
+      "rot": 0,
+      "color_role": "outline",
+      "group_var": "$G1",
+      "collision": "none"
+    },
+    {
+      "id": 8,
+      "dx": 135,
+      "dy": 65,
+      "rot": 0,
+      "color_role": "outline",
+      "group_var": "$G1",
+      "collision": "none"
+    },
+    {
+      "id": 8,
+      "dx": 255,
+      "dy": 65,
+      "rot": 0,
+      "color_role": "outline",
+      "group_var": "$G1",
+      "collision": "none"
+    },
+    {
+      "id": 8,
+      "dx": 375,
+      "dy": 65,
+      "rot": 0,
+      "color_role": "outline",
+      "group_var": "$G1",
+      "collision": "none"
+    }
+  ],
+  "triggers": [
+    {
+      "type": "move",
+      "dx": 0,
+      "dy": 0,
+      "target_group_var": "$G2",
+      "params": {
+        "move_x": 0,
+        "move_y": 30,
+        "duration": 2.0
+      }
+    },
+    {
+      "type": "camera",
+      "dx": 195,
+      "dy": 0,
+      "target_group_var": null,
+      "params": {
+        "zoom": 1.0
+      }
+    }
+  ]
+}

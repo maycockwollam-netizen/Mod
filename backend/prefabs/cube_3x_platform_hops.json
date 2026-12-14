@@ -1,0 +1,217 @@
+{
+  "id": "cube_3x_platform_hops",
+  "mode": "cube",
+  "speed": "3x",
+  "width": 420,
+  "entry_y": 0,
+  "exit_y": 30,
+  "safe_corridor": {
+    "y_min": -20,
+    "y_max": 160
+  },
+  "objects": [
+    {
+      "id": 8,
+      "dx": 15,
+      "dy": -15,
+      "rot": 0,
+      "color_role": "fill",
+      "group_var": "$G3"
+    },
+    {
+      "id": 8,
+      "dx": 45,
+      "dy": -15,
+      "rot": 0,
+      "color_role": "fill",
+      "group_var": "$G3"
+    },
+    {
+      "id": 8,
+      "dx": 75,
+      "dy": -15,
+      "rot": 0,
+      "color_role": "fill",
+      "group_var": "$G3"
+    },
+    {
+      "id": 8,
+      "dx": 105,
+      "dy": -15,
+      "rot": 0,
+      "color_role": "fill",
+      "group_var": "$G3"
+    },
+    {
+      "id": 8,
+      "dx": 135,
+      "dy": -15,
+      "rot": 0,
+      "color_role": "fill",
+      "group_var": "$G3"
+    },
+    {
+      "id": 8,
+      "dx": 165,
+      "dy": -15,
+      "rot": 0,
+      "color_role": "fill",
+      "group_var": "$G3"
+    },
+    {
+      "id": 8,
+      "dx": 195,
+      "dy": -15,
+      "rot": 0,
+      "color_role": "fill",
+      "group_var": "$G3"
+    },
+    {
+      "id": 8,
+      "dx": 225,
+      "dy": -15,
+      "rot": 0,
+      "color_role": "fill",
+      "group_var": "$G3"
+    },
+    {
+      "id": 8,
+      "dx": 255,
+      "dy": -15,
+      "rot": 0,
+      "color_role": "fill",
+      "group_var": "$G3"
+    },
+    {
+      "id": 8,
+      "dx": 285,
+      "dy": -15,
+      "rot": 0,
+      "color_role": "fill",
+      "group_var": "$G3"
+    },
+    {
+      "id": 1,
+      "dx": 120,
+      "dy": 6,
+      "rot": 0,
+      "color_role": "hazard",
+      "group_var": "$G2"
+    },
+    {
+      "id": 1,
+      "dx": 165,
+      "dy": 6,
+      "rot": 0,
+      "color_role": "hazard",
+      "group_var": "$G2"
+    },
+    {
+      "id": 8,
+      "dx": 225,
+      "dy": 15,
+      "rot": 0,
+      "color_role": "fill",
+      "group_var": "$G3"
+    },
+    {
+      "id": 8,
+      "dx": 255,
+      "dy": 15,
+      "rot": 0,
+      "color_role": "fill",
+      "group_var": "$G3"
+    },
+    {
+      "id": 8,
+      "dx": 300,
+      "dy": 45,
+      "rot": 0,
+      "color_role": "fill",
+      "group_var": "$G3"
+    },
+    {
+      "id": 8,
+      "dx": 330,
+      "dy": 45,
+      "rot": 0,
+      "color_role": "fill",
+      "group_var": "$G3"
+    },
+    {
+      "id": 8,
+      "dx": 360,
+      "dy": 75,
+      "rot": 0,
+      "color_role": "fill",
+      "group_var": "$G3"
+    },
+    {
+      "id": 1,
+      "dx": 330,
+      "dy": 36,
+      "rot": 0,
+      "color_role": "hazard",
+      "group_var": "$G2"
+    },
+    {
+      "id": 8,
+      "dx": 15,
+      "dy": 135,
+      "rot": 0,
+      "color_role": "outline",
+      "group_var": "$G1",
+      "collision": "none"
+    },
+    {
+      "id": 8,
+      "dx": 135,
+      "dy": 135,
+      "rot": 0,
+      "color_role": "outline",
+      "group_var": "$G1",
+      "collision": "none"
+    },
+    {
+      "id": 8,
+      "dx": 255,
+      "dy": 135,
+      "rot": 0,
+      "color_role": "outline",
+      "group_var": "$G1",
+      "collision": "none"
+    },
+    {
+      "id": 8,
+      "dx": 375,
+      "dy": 135,
+      "rot": 0,
+      "color_role": "outline",
+      "group_var": "$G1",
+      "collision": "none"
+    }
+  ],
+  "triggers": [
+    {
+      "type": "camera",
+      "dx": 180,
+      "dy": 0,
+      "target_group_var": null,
+      "params": {
+        "zoom": 1.05
+      }
+    },
+    {
+      "type": "pulse",
+      "dx": 0,
+      "dy": 0,
+      "target_group_var": "$G2",
+      "params": {
+        "color": "255,128,0",
+        "opacity": 1.0,
+        "fade_in": 0.15,
+        "fade_out": 0.3
+      }
+    }
+  ]
+}

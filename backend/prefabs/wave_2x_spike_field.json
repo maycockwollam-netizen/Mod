@@ -1,0 +1,303 @@
+{
+  "id": "wave_2x_spike_field",
+  "mode": "wave",
+  "speed": "2x",
+  "width": 360,
+  "entry_y": 65,
+  "exit_y": 65,
+  "safe_corridor": {
+    "y_min": 22,
+    "y_max": 108
+  },
+  "objects": [
+    {
+      "id": 8,
+      "dx": 15,
+      "dy": -35,
+      "rot": 0,
+      "color_role": "fill",
+      "group_var": "$G3"
+    },
+    {
+      "id": 8,
+      "dx": 15,
+      "dy": 135,
+      "rot": 0,
+      "color_role": "fill",
+      "group_var": "$G3"
+    },
+    {
+      "id": 8,
+      "dx": 45,
+      "dy": -35,
+      "rot": 0,
+      "color_role": "fill",
+      "group_var": "$G3"
+    },
+    {
+      "id": 8,
+      "dx": 45,
+      "dy": 135,
+      "rot": 0,
+      "color_role": "fill",
+      "group_var": "$G3"
+    },
+    {
+      "id": 8,
+      "dx": 75,
+      "dy": -35,
+      "rot": 0,
+      "color_role": "fill",
+      "group_var": "$G3"
+    },
+    {
+      "id": 8,
+      "dx": 75,
+      "dy": 135,
+      "rot": 0,
+      "color_role": "fill",
+      "group_var": "$G3"
+    },
+    {
+      "id": 8,
+      "dx": 105,
+      "dy": -35,
+      "rot": 0,
+      "color_role": "fill",
+      "group_var": "$G3"
+    },
+    {
+      "id": 8,
+      "dx": 105,
+      "dy": 135,
+      "rot": 0,
+      "color_role": "fill",
+      "group_var": "$G3"
+    },
+    {
+      "id": 8,
+      "dx": 135,
+      "dy": -35,
+      "rot": 0,
+      "color_role": "fill",
+      "group_var": "$G3"
+    },
+    {
+      "id": 8,
+      "dx": 135,
+      "dy": 135,
+      "rot": 0,
+      "color_role": "fill",
+      "group_var": "$G3"
+    },
+    {
+      "id": 8,
+      "dx": 165,
+      "dy": -35,
+      "rot": 0,
+      "color_role": "fill",
+      "group_var": "$G3"
+    },
+    {
+      "id": 8,
+      "dx": 165,
+      "dy": 135,
+      "rot": 0,
+      "color_role": "fill",
+      "group_var": "$G3"
+    },
+    {
+      "id": 8,
+      "dx": 195,
+      "dy": -35,
+      "rot": 0,
+      "color_role": "fill",
+      "group_var": "$G3"
+    },
+    {
+      "id": 8,
+      "dx": 195,
+      "dy": 135,
+      "rot": 0,
+      "color_role": "fill",
+      "group_var": "$G3"
+    },
+    {
+      "id": 8,
+      "dx": 225,
+      "dy": -35,
+      "rot": 0,
+      "color_role": "fill",
+      "group_var": "$G3"
+    },
+    {
+      "id": 8,
+      "dx": 225,
+      "dy": 135,
+      "rot": 0,
+      "color_role": "fill",
+      "group_var": "$G3"
+    },
+    {
+      "id": 8,
+      "dx": 255,
+      "dy": -35,
+      "rot": 0,
+      "color_role": "fill",
+      "group_var": "$G3"
+    },
+    {
+      "id": 8,
+      "dx": 255,
+      "dy": 135,
+      "rot": 0,
+      "color_role": "fill",
+      "group_var": "$G3"
+    },
+    {
+      "id": 8,
+      "dx": 285,
+      "dy": -35,
+      "rot": 0,
+      "color_role": "fill",
+      "group_var": "$G3"
+    },
+    {
+      "id": 8,
+      "dx": 285,
+      "dy": 135,
+      "rot": 0,
+      "color_role": "fill",
+      "group_var": "$G3"
+    },
+    {
+      "id": 8,
+      "dx": 315,
+      "dy": -35,
+      "rot": 0,
+      "color_role": "fill",
+      "group_var": "$G3"
+    },
+    {
+      "id": 8,
+      "dx": 315,
+      "dy": 135,
+      "rot": 0,
+      "color_role": "fill",
+      "group_var": "$G3"
+    },
+    {
+      "id": 8,
+      "dx": 345,
+      "dy": -35,
+      "rot": 0,
+      "color_role": "fill",
+      "group_var": "$G3"
+    },
+    {
+      "id": 8,
+      "dx": 345,
+      "dy": 135,
+      "rot": 0,
+      "color_role": "fill",
+      "group_var": "$G3"
+    },
+    {
+      "id": 1,
+      "dx": 60,
+      "dy": -14,
+      "rot": 0,
+      "color_role": "hazard",
+      "group_var": "$G2"
+    },
+    {
+      "id": 1,
+      "dx": 150,
+      "dy": -14,
+      "rot": 0,
+      "color_role": "hazard",
+      "group_var": "$G2"
+    },
+    {
+      "id": 1,
+      "dx": 240,
+      "dy": -14,
+      "rot": 0,
+      "color_role": "hazard",
+      "group_var": "$G2"
+    },
+    {
+      "id": 1,
+      "dx": 330,
+      "dy": -14,
+      "rot": 0,
+      "color_role": "hazard",
+      "group_var": "$G2"
+    },
+    {
+      "id": 1,
+      "dx": 105,
+      "dy": 156,
+      "rot": 0,
+      "color_role": "hazard",
+      "group_var": "$G2"
+    },
+    {
+      "id": 1,
+      "dx": 195,
+      "dy": 156,
+      "rot": 0,
+      "color_role": "hazard",
+      "group_var": "$G2"
+    },
+    {
+      "id": 1,
+      "dx": 285,
+      "dy": 156,
+      "rot": 0,
+      "color_role": "hazard",
+      "group_var": "$G2"
+    },
+    {
+      "id": 8,
+      "dx": 15,
+      "dy": 65,
+      "rot": 0,
+      "color_role": "outline",
+      "group_var": "$G1",
+      "collision": "none"
+    },
+    {
+      "id": 8,
+      "dx": 135,
+      "dy": 65,
+      "rot": 0,
+      "color_role": "outline",
+      "group_var": "$G1",
+      "collision": "none"
+    },
+    {
+      "id": 8,
+      "dx": 255,
+      "dy": 65,
+      "rot": 0,
+      "color_role": "outline",
+      "group_var": "$G1",
+      "collision": "none"
+    }
+  ],
+  "triggers": [
+    {
+      "type": "pulse",
+      "dx": 0,
+      "dy": 0,
+      "target_group_var": "$G2",
+      "params": {
+        "color": "255,255,0",
+        "opacity": 1.0,
+        "fade_in": 0.05,
+        "fade_out": 0.1
+      }
+    }
+  ]
+}

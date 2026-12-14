@@ -1,0 +1,17 @@
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.pytest_cache/
+.venv/
+build/
+dist/
+
+# Cấu hình chứa API key của GD backend
+backend/config.json
+
+# Build artifact C++ test
+mod_logic/tests/build/
+mod_logic/tests/raycast_tests
+mod_logic/tests/spawner_tests
+mod_logic/tests/spawner_from_stdin

@@ -1,0 +1,298 @@
+{
+  "id": "ship_2x_spike_gap",
+  "mode": "ship",
+  "speed": "2x",
+  "width": 420,
+  "entry_y": 60,
+  "exit_y": 60,
+  "safe_corridor": {
+    "y_min": 0,
+    "y_max": 130
+  },
+  "objects": [
+    {
+      "id": 8,
+      "dx": 15,
+      "dy": -35,
+      "rot": 0,
+      "color_role": "fill",
+      "group_var": "$G3"
+    },
+    {
+      "id": 8,
+      "dx": 45,
+      "dy": -35,
+      "rot": 0,
+      "color_role": "fill",
+      "group_var": "$G3"
+    },
+    {
+      "id": 8,
+      "dx": 75,
+      "dy": -35,
+      "rot": 0,
+      "color_role": "fill",
+      "group_var": "$G3"
+    },
+    {
+      "id": 8,
+      "dx": 105,
+      "dy": -35,
+      "rot": 0,
+      "color_role": "fill",
+      "group_var": "$G3"
+    },
+    {
+      "id": 8,
+      "dx": 135,
+      "dy": -35,
+      "rot": 0,
+      "color_role": "fill",
+      "group_var": "$G3"
+    },
+    {
+      "id": 8,
+      "dx": 165,
+      "dy": -35,
+      "rot": 0,
+      "color_role": "fill",
+      "group_var": "$G3"
+    },
+    {
+      "id": 8,
+      "dx": 195,
+      "dy": -35,
+      "rot": 0,
+      "color_role": "fill",
+      "group_var": "$G3"
+    },
+    {
+      "id": 8,
+      "dx": 225,
+      "dy": -35,
+      "rot": 0,
+      "color_role": "fill",
+      "group_var": "$G3"
+    },
+    {
+      "id": 8,
+      "dx": 255,
+      "dy": -35,
+      "rot": 0,
+      "color_role": "fill",
+      "group_var": "$G3"
+    },
+    {
+      "id": 1,
+      "dx": 120,
+      "dy": -14,
+      "rot": 0,
+      "color_role": "hazard",
+      "group_var": "$G2"
+    },
+    {
+      "id": 1,
+      "dx": 165,
+      "dy": -14,
+      "rot": 0,
+      "color_role": "hazard",
+      "group_var": "$G2"
+    },
+    {
+      "id": 1,
+      "dx": 270,
+      "dy": -14,
+      "rot": 0,
+      "color_role": "hazard",
+      "group_var": "$G2"
+    },
+    {
+      "id": 8,
+      "dx": 15,
+      "dy": 135,
+      "rot": 0,
+      "color_role": "fill",
+      "group_var": "$G3"
+    },
+    {
+      "id": 8,
+      "dx": 45,
+      "dy": 135,
+      "rot": 0,
+      "color_role": "fill",
+      "group_var": "$G3"
+    },
+    {
+      "id": 8,
+      "dx": 75,
+      "dy": 135,
+      "rot": 0,
+      "color_role": "fill",
+      "group_var": "$G3"
+    },
+    {
+      "id": 8,
+      "dx": 105,
+      "dy": 135,
+      "rot": 0,
+      "color_role": "fill",
+      "group_var": "$G3"
+    },
+    {
+      "id": 8,
+      "dx": 135,
+      "dy": 135,
+      "rot": 0,
+      "color_role": "fill",
+      "group_var": "$G3"
+    },
+    {
+      "id": 8,
+      "dx": 165,
+      "dy": 135,
+      "rot": 0,
+      "color_role": "fill",
+      "group_var": "$G3"
+    },
+    {
+      "id": 8,
+      "dx": 195,
+      "dy": 135,
+      "rot": 0,
+      "color_role": "fill",
+      "group_var": "$G3"
+    },
+    {
+      "id": 8,
+      "dx": 225,
+      "dy": 135,
+      "rot": 0,
+      "color_role": "fill",
+      "group_var": "$G3"
+    },
+    {
+      "id": 8,
+      "dx": 255,
+      "dy": 135,
+      "rot": 0,
+      "color_role": "fill",
+      "group_var": "$G3"
+    },
+    {
+      "id": 8,
+      "dx": 285,
+      "dy": 135,
+      "rot": 0,
+      "color_role": "fill",
+      "group_var": "$G3"
+    },
+    {
+      "id": 8,
+      "dx": 315,
+      "dy": 135,
+      "rot": 0,
+      "color_role": "fill",
+      "group_var": "$G3"
+    },
+    {
+      "id": 8,
+      "dx": 345,
+      "dy": 135,
+      "rot": 0,
+      "color_role": "fill",
+      "group_var": "$G3"
+    },
+    {
+      "id": 8,
+      "dx": 375,
+      "dy": 135,
+      "rot": 0,
+      "color_role": "fill",
+      "group_var": "$G3"
+    },
+    {
+      "id": 8,
+      "dx": 405,
+      "dy": 135,
+      "rot": 0,
+      "color_role": "fill",
+      "group_var": "$G3"
+    },
+    {
+      "id": 1,
+      "dx": 90,
+      "dy": 156,
+      "rot": 0,
+      "color_role": "hazard",
+      "group_var": "$G2"
+    },
+    {
+      "id": 1,
+      "dx": 330,
+      "dy": 156,
+      "rot": 0,
+      "color_role": "hazard",
+      "group_var": "$G2"
+    },
+    {
+      "id": 8,
+      "dx": 68,
+      "dy": 70,
+      "rot": 0,
+      "color_role": "deco",
+      "group_var": "$G3",
+      "collision": "none"
+    },
+    {
+      "id": 8,
+      "dx": 148,
+      "dy": 70,
+      "rot": 0,
+      "color_role": "deco",
+      "group_var": "$G3",
+      "collision": "none"
+    },
+    {
+      "id": 8,
+      "dx": 228,
+      "dy": 70,
+      "rot": 0,
+      "color_role": "deco",
+      "group_var": "$G3",
+      "collision": "none"
+    },
+    {
+      "id": 8,
+      "dx": 308,
+      "dy": 70,
+      "rot": 0,
+      "color_role": "deco",
+      "group_var": "$G3",
+      "collision": "none"
+    }
+  ],
+  "triggers": [
+    {
+      "type": "alpha",
+      "dx": 0,
+      "dy": 0,
+      "target_group_var": "$G3",
+      "params": {
+        "opacity": 0.3,
+        "duration": 2.0
+      }
+    },
+    {
+      "type": "pulse",
+      "dx": 0,
+      "dy": 0,
+      "target_group_var": "$G2",
+      "params": {
+        "color": "255,0,0",
+        "opacity": 1.0,
+        "fade_in": 0.1,
+        "fade_out": 0.2
+      }
+    }
+  ]
+}

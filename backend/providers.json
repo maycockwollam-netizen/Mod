@@ -1,0 +1,39 @@
+{
+  "providers": {
+    "openrouter": {
+      "base_url": "https://openrouter.ai/api/v1",
+      "default_model": "openai/gpt-4o-mini",
+      "note": "Yêu cầu api_key riêng của OpenRouter."
+    },
+    "gemini": {
+      "base_url": "https://generativelanguage.googleapis.com/v1beta/openai/",
+      "default_model": "gemini-2.0-flash",
+      "note": "Dùng api_key của Google AI Studio."
+    },
+    "openai": {
+      "base_url": "https://api.openai.com/v1",
+      "default_model": "gpt-4o-mini",
+      "note": "api_key từ platform.openai.com"
+    },
+    "groq": {
+      "base_url": "https://api.groq.com/openai/v1",
+      "default_model": "llama-3.3-70b-versatile",
+      "note": "API key miễn phí từ console.groq.com"
+    },
+    "deepseek": {
+      "base_url": "https://api.deepseek.com",
+      "default_model": "deepseek-chat",
+      "note": "api_key từ platform.deepseek.com"
+    },
+    "ollama": {
+      "base_url": "http://127.0.0.1:11434/v1",
+      "default_model": "qwen2.5",
+      "note": "Chạy local, api_key có thể để trống hoặc 'ollama'."
+    },
+    "custom": {
+      "base_url": "",
+      "default_model": "",
+      "note": "Tự điền base_url và model."
+    }
+  }
+}

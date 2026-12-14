@@ -1,0 +1,26 @@
+{
+    "geode": "6.1.0",
+    "gd": {
+        "win": "2.2091",
+        "android": "2.2091",
+        "mac": "2.2091",
+        "ios": "2.2091"
+    },
+    "id": "netizen.gd-composer",
+    "name": "GD Composer",
+    "version": "v1.0.0",
+    "developer": "maycockwollam-netizen",
+    "description": "AI Extreme Demon composer (Planner -> LayoutAgent -> FXAgent) + Bot tự chơi 2 tia.",
+    "tags": ["editor", "utility", "gameplay"],
+    "resources": {
+        "files": [
+            "resources/font/Roboto-Regular.ttf",
+            "resources/backend.zip",
+            "resources/_bootstrap.py"
+        ]
+    },
+    "issues": {
+        "info": [],
+        "changelog": []
+    }
+}

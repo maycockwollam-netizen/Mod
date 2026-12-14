@@ -382,24 +382,8 @@ inline void dump_into(const Value& v, std::string& out, bool pretty, int depth) 
 #if __has_include(<matjson.hpp>)
 #include <matjson.hpp>
 inline Value from_matjson(const matjson::Value& m) {
-    using namespace matjson;
-    switch (m.getType()) {
-        case Type::Null: return Value(nullptr);
-        case Type::Bool: return Value(m.asBool());
-        case Type::Number: return Value(m.asDouble());
-        case Type::String: return Value(m.asString());
-        case Type::Array: {
-            Value::Array arr;
-            for (const auto& e : m.asArray()) arr.push_back(from_matjson(e));
-            return Value(std::move(arr));
-        }
-        case Type::Object: {
-            Value::Object obj;
-            for (const auto& [k, v] : m.asObject()) obj.emplace_back(k, from_matjson(v));
-            return Value(std::move(obj));
-        }
-        default: return Value(nullptr);
-    }
+    // Serialize rồi parse lại — robust với mọi phiên bản matjson.
+    return Value::parse(m.dump());
 }
 #endif
 #endif

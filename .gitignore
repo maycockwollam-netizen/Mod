@@ -15,3 +15,7 @@ mod_logic/tests/build/
 mod_logic/tests/raycast_tests
 mod_logic/tests/spawner_tests
 mod_logic/tests/spawner_from_stdin
+
+# Geode build
+build-win/
+*.geode

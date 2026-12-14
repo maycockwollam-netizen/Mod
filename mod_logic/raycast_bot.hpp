@@ -27,6 +27,15 @@ enum class ObstacleType : std::uint8_t {
     Hazard = 1,   // gai / vật cản chết người
     Solid = 2,    // khối chặn
     Portal = 3,   // cổng đổi chế độ
+    Orb = 4,      // quả bấm (yellow/pink orb) — kích hoạt khi chạm
+};
+
+enum class PlayerMode : std::uint8_t {
+    Cube = 0,
+    Ship = 1,
+    Wave = 2,
+    UFO = 3,
+    Ball = 4,
 };
 
 enum class BotMode : std::uint8_t {
@@ -135,6 +144,66 @@ bool shouldHoldButton(
     float speed_mult = 1.0F,
     float min_safe_dist = 30.0F,   // Wave: ngưỡng tối thiểu để không spam loạn
     float base_threshold = 220.0F  // Wave: ngưỡng nền (rộng rãi) khi hành lang thoáng
+);
+
+// --------------------------------------------------------------------------- //
+// 2 ĐƯỜNG CONG VẬT LÝ (Hold vs Release Trajectory)
+// --------------------------------------------------------------------------- //
+// Đơn vị: units/frame (60fps). y dương = hướng lên.
+inline constexpr float kBaseDxPerFrame = 0.42F;   // tốc độ nền 1x
+inline constexpr float kGravityPerFrame2 = 0.32F; // gia tốc rơi (units/frame^2)
+inline constexpr float kJumpV = 5.8F;
+inline constexpr float kShipThrust = 0.9F;        // gia tốc giữ nút (Ship)
+inline constexpr float kUFOThrust = 1.2F;         // gia tốc giữ nút (UFO)
+inline constexpr float kMaxFall = 6.2F;
+inline constexpr float kMaxRise = 5.0F;
+
+struct PlayerState {
+    Vec2 pos = {0.0F, 0.0F};
+    float vy = 0.0F;              // vận tốc dọc hiện tại
+    PlayerMode mode = PlayerMode::Cube;
+    float speed = 1.0F;           // 0.5x..4x
+    bool is_upside_down = false;
+    bool is_mini = false;
+    float radius = 8.0F;          // bán kính hitbox nhân vật (mini nhỏ hơn)
+    float lookahead = 500.0F;
+};
+
+struct PredictHit {
+    bool hit = false;
+    ObstacleType type = ObstacleType::None;
+    float dist = 0.0F;            // khoảng cách X kể từ vị trí bắt đầu
+    Vec2 point = {0.0F, 0.0F};
+};
+
+struct Trajectory {
+    std::vector<Vec2> points;     // danh sách điểm quỹ đạo (gồm điểm bắt đầu)
+    PredictHit hit;               // va chạm BLỘC đầu tiên (Hazard/Solid)
+    PredictHit orb_touch;         // quả Orb chạm (không chặn — chỉ để kích hoạt)
+    float end_x = 0.0F;
+    float end_y = 0.0F;
+};
+
+// Mô phỏng quỹ đạo 1 nhánh (hold true/false). Mỗi bước tiến dt (khung), cập
+// nhật (x, y, vy) theo vật lý mode + gravity + speed; phát hiện va chạm circle
+// vs rect trong tầm nhìn; ghi danh sách path_points + sự kiện chạm đầu tiên.
+Trajectory predictTrajectory(
+    PlayerState const& s,
+    bool hold,
+    std::span<const Obstacle> obstacles,
+    int steps = 60,
+    float dt = 1.0F
+);
+
+// Quyết định 2 nhánh: mô phỏng cả Giữ lẫn Thả, ưu tiên nhánh không đâm Hazard
+// / đi xa hơn; nếu nhánh thả rơi vào Orb trước Hazard cần né -> bấm giữ đúng
+// lúc chạm Orb. Mode Wave vẫn dùng ngưỡng phản xạ thích ứng (spam khe hẹp).
+bool shouldHoldButton(
+    PlayerState const& s,
+    std::span<const Obstacle> obstacles,
+    bool held,
+    float min_safe_dist = 30.0F,
+    float base_threshold = 220.0F
 );
 
 }  // namespace gd_logics

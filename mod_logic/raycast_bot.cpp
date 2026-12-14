@@ -148,4 +148,135 @@ bool shouldHoldButton(
     return held;
 }
 
+
+static float clampf(float v, float lo, float hi) {
+    return v < lo ? lo : (v > hi ? hi : v);
+}
+
+Trajectory predictTrajectory(
+    PlayerState const& s, bool hold,
+    std::span<const Obstacle> obstacles, int steps, float dt
+) {
+    float x = s.pos.x, y = s.pos.y, vy = s.vy;
+    float r  = s.radius;
+    float dx = clampf(s.speed, 0.5f, 4.0f) * kBaseDxPerFrame * dt;
+    float g  = kGravityPerFrame2 * dt;
+
+    Trajectory t;
+    t.points.reserve(steps + 1);
+    t.points.push_back({x, y});
+    bool done = false;
+
+    for (int i = 0; i < steps && x < s.pos.x + s.lookahead; ++i) {
+        switch (s.mode) {
+            case PlayerMode::Wave:
+                x += dx;
+                y += (hold ? 1.f : -1.f) * dx;
+                vy = 0.f;
+                break;
+            case PlayerMode::Cube:
+                x += dx;
+                // Nhảy = 1 xung khởi đầu (cube không lái giữa chừng); sau đó chỉ
+                // chịu trọng lực -> quỹ đạo parabol lên rồi rơi.
+                if (hold && i == 0)
+                    vy = s.is_upside_down ? -kJumpV : kJumpV;
+                else
+                    vy -= g;
+                y += vy * dt;
+                break;
+            case PlayerMode::Ship:
+                x += dx;
+                vy += (-g + (hold ? kShipThrust * dt : 0.f));
+                y += vy * dt;
+                break;
+            case PlayerMode::UFO:
+                x += dx;
+                vy += (-g + (hold ? kUFOThrust * dt : 0.f));
+                y += vy * dt;
+                break;
+            case PlayerMode::Ball: {
+                x += dx;
+                float dir = (hold ^ s.is_upside_down) ? 1.f : -1.f;
+                vy += dir * g;
+                y += vy * dt;
+                break;
+            }
+        }
+        if (vy > kMaxRise) vy = kMaxRise;
+        if (vy < -kMaxFall) vy = -kMaxFall;
+
+        // Va chạm circle (x,y,r) vs từng obstacle rect trong tầm nhìn.
+        for (auto const& o : obstacles) {
+            if (o.type == ObstacleType::None) continue;
+            if (o.box.xmax < x - r || o.box.xmin > x + r) continue;
+            if (o.box.ymax < y - r || o.box.ymin > y + r) continue;
+            float cx = clampf(x, o.box.xmin, o.box.xmax);
+            float cy = clampf(y, o.box.ymin, o.box.ymax);
+            float ddx = x - cx, ddy = y - cy;
+            if (ddx * ddx + ddy * ddy <= r * r) {
+                PredictHit h;
+                h.hit = true; h.type = o.type; h.point = {cx, cy};
+                h.dist = x - s.pos.x;
+                if (o.type == ObstacleType::Orb) {
+                    if (!t.orb_touch.hit) t.orb_touch = h;
+                } else {
+                    if (!t.hit.hit) t.hit = h;
+                    done = true;
+                }
+            }
+        }
+        t.points.push_back({x, y});
+        if (done) break;
+    }
+    t.end_x = x; t.end_y = y;
+    return t;
+}
+
+bool shouldHoldButton(
+    PlayerState const& s, std::span<const Obstacle> obstacles,
+    bool held, float min_safe_dist, float base_threshold
+) {
+    if (s.mode == PlayerMode::Wave) {
+        // Vẫn dùng ngưỡng phản xạ thích ứng (spam qua khe hẹp).
+        auto scan = scan_dual_rays(s.pos, obstacles, s.lookahead);
+        float sp = clampf(s.speed, 0.25f, 4.0f);
+        float corr = scan.dist_up + scan.dist_down;
+        float thresh = clampf(corr * kWaveAdaptiveFactor,
+                              min_safe_dist * sp, base_threshold * sp);
+        bool up = scan.type_up != ObstacleType::None && scan.dist_up <= thresh;
+        bool down = scan.type_down != ObstacleType::None && scan.dist_down <= thresh;
+        if (down && !up) return true;
+        if (up && !down) return false;
+        if (down && up) return scan.dist_down < scan.dist_up;
+        return held;
+    }
+
+    // 2 nhánh: Giữ vs Thả.
+    auto ht = predictTrajectory(s, true, obstacles);
+    auto rt = predictTrajectory(s, false, obstacles);
+
+    auto score = [](Trajectory const& tr) -> float {
+        if (!tr.hit.hit)
+            return 1e9f + (tr.orb_touch.hit ? tr.orb_touch.dist : 0.f);
+        if (tr.hit.type == ObstacleType::Hazard)
+            return tr.hit.dist;                 // đâm hazard -> điểm thấp
+        return tr.hit.dist + 5e5f;              // đâm solid -> vừa
+    };
+
+    // Orb: nếu nhánh THẢ rơi vào orb TRƯỚC hazard phía sau -> bấm giữ để đi qua.
+    bool orbOverride = false;
+    if (rt.orb_touch.hit) {
+        float orbD = rt.orb_touch.dist;
+        float blockD = rt.hit.hit ? rt.hit.dist : 1e9f;
+        bool hazardAfter = rt.hit.hit &&
+                           rt.hit.type == ObstacleType::Hazard && blockD > orbD;
+        if (orbD < blockD && hazardAfter) orbOverride = true;
+    }
+    if (orbOverride) return true;
+
+    float sHold = score(ht), sRel = score(rt);
+    if (sHold > sRel) return true;
+    if (sRel > sHold) return false;
+    return held;
+}
 }  // namespace gd_logics

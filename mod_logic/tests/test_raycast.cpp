@@ -210,6 +210,88 @@ void test_wave_narrow_corridor_spam() {
 }
 
 
+void test_predict_cube_parabola() {
+    std::printf("--- predictTrajectory cube parabola ---\n");
+    PlayerState ps;
+    ps.pos = {0.f, 100.f};
+    ps.mode = PlayerMode::Cube;
+    ps.vy = 0.f;
+    ps.speed = 1.f;
+    ps.radius = 6.f;
+
+    Trajectory tr = predictTrajectory(ps, false, {}, 40, 1.0f);
+    check(tr.points.size() == 41, "Cube thả: mô phỏng đủ 40 bước (không va chạm)");
+
+    bool mono = true, accel = true;
+    for (std::size_t i = 1; i < tr.points.size(); ++i)
+        if (tr.points[i].y >= tr.points[i - 1].y) mono = false;
+    for (std::size_t i = 2; i < tr.points.size() && i < 20; ++i) {
+        float drop1 = tr.points[i - 1].y - tr.points[i].y;   // rơi bước này
+        float drop0 = tr.points[i - 2].y - tr.points[i - 1].y;
+        if (drop1 < drop0) accel = false;
+    }
+    check(mono, "Cube thả: y giảm (rơi xuống)");
+    check(accel, "Cube thả: rơi nhanh dần (parabol dưới tác dụng trọng lực)");
+}
+
+void test_predict_cube_hold_jump() {
+    std::printf("--- predictTrajectory cube hold jump ---\n");
+    PlayerState ps;
+    ps.pos = {0.f, 0.f};
+    ps.mode = PlayerMode::Cube;
+    ps.vy = 0.f;
+    ps.radius = 6.f;
+
+    Trajectory tr = predictTrajectory(ps, true, {}, 60, 1.0f);
+    float maxY = tr.points[0].y;
+    for (auto const& p : tr.points) maxY = std::max(maxY, p.y);
+    check(maxY > 10.f, "Cube giữ: nhảy lên (y tăng)");
+    check(tr.points.back().y < maxY, "Cube giữ: rơi lại xuống sau đỉnh");
+}
+
+void test_predict_orb_detection() {
+    std::printf("--- predictTrajectory orb detection ---\n");
+    PlayerState ps;
+    ps.pos = {0.f, 0.f};
+    ps.mode = PlayerMode::Cube;
+    ps.vy = 0.f;
+    ps.radius = 6.f;
+    Obstacle orb;
+    orb.type = ObstacleType::Orb;
+    orb.box = {6.f, -400.f, 18.f, 400.f};
+    std::vector<Obstacle> obs = {orb};
+
+    Trajectory tr = predictTrajectory(ps, false, obs, 60, 1.0f);
+    check(tr.orb_touch.hit, "predictTrajectory phát hiện Orb trên đường");
+    check(tr.orb_touch.type == ObstacleType::Orb, "orb_touch đúng type Orb");
+}
+
+void test_orb_override_hold() {
+    std::printf("--- shouldHoldButton orb override ---\n");
+    // Nhánh thả rơi vào Orb trước Hazard phía sau -> phải bấm giữ.
+    PlayerState ps;
+    ps.pos = {0.f, 0.f};
+    ps.mode = PlayerMode::Cube;
+    ps.vy = 0.f;
+    ps.radius = 6.f;
+    std::vector<Obstacle> obs;
+    obs.push_back({AABB{6.f, -400.f, 14.f, 400.f}, ObstacleType::Orb});
+    obs.push_back({AABB{20.f, -400.f, 28.f, 400.f}, ObstacleType::Hazard});
+
+    bool hold = shouldHoldButton(ps, obs, false);
+    check(hold, "Orb trước Hazard -> bấm giữ đúng thời điểm");
+}
+
+void test_advanced_wave_clear() {
+    std::printf("--- shouldHoldButton advanced wave clear ---\n");
+    PlayerState ps;
+    ps.pos = {0.f, 0.f};
+    ps.mode = PlayerMode::Wave;
+    ps.speed = 1.f;
+    bool h = shouldHoldButton(ps, {}, false);
+    check(h == false, "Wave trống: giữ trạng thái (không nhồi)");
+}
+
 void test_hold_cube() {
     std::printf("--- shouldHoldButton cube ---\n");
 
@@ -240,6 +322,11 @@ int main() {
     test_hold_wave_ship();
     test_hold_cube();
     test_wave_narrow_corridor_spam();
+    test_predict_cube_parabola();
+    test_predict_cube_hold_jump();
+    test_predict_orb_detection();
+    test_orb_override_hold();
+    test_advanced_wave_clear();
 
     std::printf("\n=== %d checks, %d failures ===\n", g_checks, g_failures);
     return g_failures == 0 ? 0 : 1;

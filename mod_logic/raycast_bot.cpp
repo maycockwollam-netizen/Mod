@@ -161,6 +161,7 @@ Trajectory predictTrajectory(
     float r  = s.radius;
     float sp = clampf(s.speed, 0.5f, 4.0f);
     bool upside = s.is_upside_down;
+    bool on_ground = s.is_on_ground;
     float g  = kGravityPerFrame2 * dt;
 
     Trajectory t;
@@ -172,8 +173,9 @@ Trajectory predictTrajectory(
     auto computeDX = [&]() { return sp * kBaseDxPerFrame * dt; };
 
     for (int i = 0; i < steps && x < s.pos.x + s.lookahead; ++i) {
+        float prev_y = y;                       // y trước khi tích phân bước này
         float dx = computeDX();
-        float gv = upside ? g : -g;          // gravity khớp hướng upside_down
+        float gv = upside ? g : -g;            // gravity khớp hướng upside_down
         float thrust = upside ? -kShipThrust * dt : kShipThrust * dt;
 
         switch (s.mode) {
@@ -184,10 +186,14 @@ Trajectory predictTrajectory(
                 break;
             case PlayerMode::Cube:
                 x += dx;
-                if (hold && i == 0 && s.is_on_ground)
+                // Giữ nút LIÊN TỤC: mỗi khi chạm đất/nóc block trong lúc hold
+                // thì bật xung nhảy mới (không giới hạn i==0).
+                if (hold && on_ground) {
                     vy = upside ? -kJumpV : kJumpV;
-                else
+                    on_ground = false;
+                } else {
                     vy += gv;
+                }
                 y += vy * dt;
                 break;
             case PlayerMode::Ship:
@@ -210,8 +216,15 @@ Trajectory predictTrajectory(
         }
         if (vy > kMaxRise) vy = kMaxRise;
         if (vy < -kMaxFall) vy = -kMaxFall;
-        // Chặn mặt sàn: khi không lật trọng lực, không cho rơi qua ground_y.
-        if (!upside && y < s.ground_y) { y = s.ground_y; vy = 0.f; }
+
+        // Chặn mặt sàn (ground_y): không cho rơi xuyên; đứng sàn -> on_ground.
+        if (!upside && y <= s.ground_y) {
+            y = s.ground_y;
+            vy = 0.f;
+            on_ground = true;
+        } else {
+            on_ground = false;   // đang ở trên không
+        }
 
         // Va chạm circle (x,y,r) vs từng obstacle; Portal/Orb KHÔNG chặn.
         for (std::size_t idx = 0; idx < obstacles.size(); ++idx) {
@@ -226,8 +239,7 @@ Trajectory predictTrajectory(
             if (!touched) continue;
 
             if (o.type == ObstacleType::Portal) {
-                // Xuyên portal: cập nhật vật lý CHỈ MỘT LẦN cho phần phía sau
-                // (tránh flip liên tục khi circle còn overlap portal cao).
+                // Xuyên portal: cập nhật vật lý CHỈ MỘT LẦN (tránh flip liên tục).
                 if (!portalApplied[idx]) {
                     if (o.is_gravity_portal) upside = !upside;
                     if (o.speed_mult != 1.f) sp = clampf(sp * o.speed_mult, 0.5f, 4.0f);
@@ -243,9 +255,24 @@ Trajectory predictTrajectory(
                     h.dist = x - s.pos.x;
                     t.orb_touch = h;
                 }
-                continue;   // orb không chặn
+                continue;
             }
-            // Hazard / Solid -> BLIV đầu tiên.
+
+            // Land lên NÓC SOLID (Cube/Ball/UFO) khi đang rơi từ trên xuống:
+            // đặt ngay trên nóc rồi chạy tiếp (KHÔNG dừng đường).
+            bool landOnSolid =
+                (s.mode == PlayerMode::Cube || s.mode == PlayerMode::Ball ||
+                 s.mode == PlayerMode::UFO) &&
+                o.type == ObstacleType::Solid &&
+                !upside && (prev_y - r >= o.box.ymax - 5.0f) && vy <= 0.f;
+            if (landOnSolid) {
+                y = o.box.ymax + r;
+                vy = 0.f;
+                on_ground = true;
+                continue;
+            }
+
+            // Đâm cạnh bên / mặt dưới Solid hoặc Hazard -> DỪNG đường.
             if (!t.hit.hit) {
                 PredictHit h;
                 h.hit = true; h.type = o.type; h.point = {cx, cy};

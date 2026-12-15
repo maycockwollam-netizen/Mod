@@ -82,7 +82,9 @@ class $modify(PlayLayer) {
         std::vector<gd_logics::Obstacle> m_obs;
         std::vector<gd_logics::Vec2> m_holdPts, m_relPts;
         bool m_holdHazard = false, m_relHazard = false;
+        bool m_holdStopped = false, m_relStopped = false;
         float m_groundY = 105.f;
+        float m_radius = 6.f;
     };
 
     // Hook per-frame đáng tin trên android64 2.2091 (PlayLayer::update không
@@ -106,6 +108,7 @@ class $modify(PlayLayer) {
         st.ground_y = m_fields->m_groundY;
         st.is_mini = (player->m_vehicleSize < 0.8f);
         st.radius = st.is_mini ? 4.f : 6.f;
+        m_fields->m_radius = st.radius;
         st.lookahead = 500.f;
 
         m_fields->m_obs.clear();
@@ -131,6 +134,8 @@ class $modify(PlayLayer) {
         m_fields->m_relPts = rt.points;
         m_fields->m_holdHazard = ht.hit.hit && ht.hit.type == gd_logics::ObstacleType::Hazard;
         m_fields->m_relHazard = rt.hit.hit && rt.hit.type == gd_logics::ObstacleType::Hazard;
+        m_fields->m_holdStopped = ht.hit.hit;   // Hazard hoặc đâm cạnh Solid
+        m_fields->m_relStopped = rt.hit.hit;
 
         this->renderDebug();
 
@@ -145,7 +150,8 @@ class $modify(PlayLayer) {
             else m_fields->m_toggleTimer = 0.f;
         }
         if (final != m_fields->m_held) {
-            this->handleButton(final, 1, true);
+            if (final) player->pushButton(PlayerButton::Jump);
+            else player->releaseButton(PlayerButton::Jump);
             m_fields->m_held = final;
         }
     }
@@ -153,6 +159,12 @@ class $modify(PlayLayer) {
     void onQuit() {
         PlayLayer::onQuit();
         m_fields->m_debug = nullptr;   // tránh con trỏ rác khi thoát màn chơi
+    }
+
+    void resetLevel() {
+        PlayLayer::resetLevel();
+        m_fields->m_held = false;         // tránh kẹt trạng thái nút khi respawn
+        m_fields->m_toggleTimer = 0.f;
     }
 
 private:
@@ -173,13 +185,28 @@ private:
 
         auto polyline = [dbg](std::vector<gd_logics::Vec2> const& pts, ccColor4F c) {
             for (std::size_t i = 0; i + 1 < pts.size(); ++i)
-                dbg->drawSegment({pts[i].x, pts[i].y}, {pts[i + 1].x, pts[i + 1].y}, 1.2f, c);
+                dbg->drawSegment({pts[i].x, pts[i].y}, {pts[i + 1].x, pts[i + 1].y}, 1.1f, c);
         };
         if (showCurvesVal()) {
+            // Hold: xanh lá đậm / đỏ khi chạm Hazard
             polyline(m_fields->m_holdPts,
-                     m_fields->m_holdHazard ? ccColor4F{1, 0, 0, 1} : ccColor4F{0, 1, 0, 1});
+                     m_fields->m_holdHazard ? ccColor4F{1, 0.2f, 0.2f, 1} : ccColor4F{0, 1, 0.25f, 1});
+            // Release: xanh mờ / đỏ mờ
             polyline(m_fields->m_relPts,
-                     m_fields->m_relHazard ? ccColor4F{1, 0, 0, 0.7f} : ccColor4F{0, 1, 0, 0.7f});
+                     m_fields->m_relHazard ? ccColor4F{1, 0.2f, 0.2f, 0.7f} : ccColor4F{0, 1, 0.25f, 0.55f});
+        }
+        // Hitbox nhân vật tại điểm dừng đường (giống Show Trajectory)
+        auto hitSquare = [dbg](gd_logics::Vec2 c, float rr, ccColor4F col) {
+            dbg->drawSegment({c.x - rr, c.y - rr}, {c.x + rr, c.y - rr}, 1.0f, col);
+            dbg->drawSegment({c.x + rr, c.y - rr}, {c.x + rr, c.y + rr}, 1.0f, col);
+            dbg->drawSegment({c.x + rr, c.y + rr}, {c.x - rr, c.y + rr}, 1.0f, col);
+            dbg->drawSegment({c.x - rr, c.y + rr}, {c.x - rr, c.y - rr}, 1.0f, col);
+        };
+        if (showCurvesVal()) {
+            if (m_fields->m_holdStopped && !m_fields->m_holdPts.empty())
+                hitSquare(m_fields->m_holdPts.back(), m_fields->m_radius, {1, 0.2f, 0.2f, 1});
+            if (m_fields->m_relStopped && !m_fields->m_relPts.empty())
+                hitSquare(m_fields->m_relPts.back(), m_fields->m_radius, {1, 0.2f, 0.2f, 1});
         }
         if (showHitboxesVal()) {
             auto box = [dbg](gd_logics::AABB const& b, ccColor4F c) {

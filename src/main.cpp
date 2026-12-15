@@ -82,6 +82,7 @@ class $modify(PlayLayer) {
         std::vector<gd_logics::Obstacle> m_obs;
         std::vector<gd_logics::Vec2> m_holdPts, m_relPts;
         bool m_holdHazard = false, m_relHazard = false;
+        float m_groundY = 105.f;
     };
 
     // Hook per-frame đáng tin trên android64 2.2091 (PlayLayer::update không
@@ -92,6 +93,8 @@ class $modify(PlayLayer) {
         auto* player = this->m_player1;
         if (!player) return;
         auto pos = player->getPosition();
+        if (player->m_isOnGround && !player->m_isUpsideDown)
+            m_fields->m_groundY = pos.y;
 
         gd_logics::PlayerState st;
         st.pos = {pos.x, pos.y};
@@ -99,6 +102,8 @@ class $modify(PlayLayer) {
         st.mode = toMode(player);
         st.speed = static_cast<float>(player->m_playerSpeed);
         st.is_upside_down = player->m_isUpsideDown;
+        st.is_on_ground = player->m_isOnGround;
+        st.ground_y = m_fields->m_groundY;
         st.is_mini = (player->m_vehicleSize < 0.8f);
         st.radius = st.is_mini ? 4.f : 6.f;
         st.lookahead = 500.f;

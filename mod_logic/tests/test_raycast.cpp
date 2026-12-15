@@ -246,84 +246,73 @@ void test_anti_jitter() {
     check(cpsToMinToggleMs(8.f) == 125.f, "cpsToMinToggleMs(8)=125ms");
 }
 
-void test_predict_cube_parabola() {
-    std::printf("--- predictTrajectory cube parabola ---\n");
+void test_ground_clamp_flat_release() {
+    std::printf("--- ground clamp: release flat ---\n");
     PlayerState ps;
-    ps.pos = {0.f, 100.f};
-    ps.mode = PlayerMode::Cube;
-    ps.vy = 0.f;
-    ps.speed = 1.f;
-    ps.radius = 6.f;
-
-    Trajectory tr = predictTrajectory(ps, false, {}, 40, 1.0f);
-    check(tr.points.size() == 41, "Cube thả: mô phỏng đủ 40 bước (không va chạm)");
-
-    bool mono = true, accel = true;
-    for (std::size_t i = 1; i < tr.points.size(); ++i)
-        if (tr.points[i].y >= tr.points[i - 1].y) mono = false;
-    for (std::size_t i = 2; i < tr.points.size() && i < 20; ++i) {
-        float drop1 = tr.points[i - 1].y - tr.points[i].y;   // rơi bước này
-        float drop0 = tr.points[i - 2].y - tr.points[i - 1].y;
-        if (drop1 < drop0) accel = false;
-    }
-    check(mono, "Cube thả: y giảm (rơi xuống)");
-    check(accel, "Cube thả: rơi nhanh dần (parabol dưới tác dụng trọng lực)");
+    ps.pos = {0.f, 105.f}; ps.mode = PlayerMode::Cube; ps.vy = 0.f;
+    ps.is_on_ground = true; ps.ground_y = 105.f;
+    ps.radius = 6.f; ps.speed = 1.f; ps.lookahead = 500.f;
+    Trajectory rel = predictTrajectory(ps, false, {}, 20);
+    bool flat = true;
+    for (auto const& q : rel.points)
+        if (std::fabs(q.y - 105.f) > 0.6f) flat = false;
+    check(flat, "Thả: chạy thẳng ngang trên ground_y (không chúi xuống đất)");
+    check(rel.end_x > 50.f, "Thả: vẫn tiến về phía trước");
 }
 
 void test_predict_cube_hold_jump() {
-    std::printf("--- predictTrajectory cube hold jump ---\n");
+    std::printf("--- cube hold jump (new physics) ---\n");
     PlayerState ps;
-    ps.pos = {0.f, 0.f};
-    ps.mode = PlayerMode::Cube;
-    ps.vy = 0.f;
-    ps.radius = 6.f;
-
-    Trajectory tr = predictTrajectory(ps, true, {}, 60, 1.0f);
-    float maxY = tr.points[0].y;
-    for (auto const& p : tr.points) maxY = std::max(maxY, p.y);
-    check(maxY > 10.f, "Cube giữ: nhảy lên (y tăng)");
-    check(tr.points.back().y < maxY, "Cube giữ: rơi lại xuống sau đỉnh");
+    ps.pos = {0.f, 105.f}; ps.mode = PlayerMode::Cube; ps.vy = 0.f;
+    ps.is_on_ground = true; ps.ground_y = 105.f;
+    ps.radius = 6.f; ps.speed = 1.f; ps.lookahead = 500.f;
+    Trajectory ht = predictTrajectory(ps, true, {}, 40);
+    float maxY = ht.points[0].y;
+    for (auto const& q : ht.points) maxY = std::max(maxY, q.y);
+    check(maxY > 105.f + 20.f, "Giữ: nhảy lên đủ cao trên sàn");
+    check(ht.points.back().y == 105.f, "Giữ: rơi lại đúng mặt sàn (ground clamp)");
 }
 
-void test_predict_orb_detection() {
-    std::printf("--- predictTrajectory orb detection ---\n");
+void test_release_hits_spike_jump_clears() {
+    std::printf("--- release flat hits spike, hold jumps over ---\n");
     PlayerState ps;
-    ps.pos = {0.f, 0.f};
-    ps.mode = PlayerMode::Cube;
-    ps.vy = 0.f;
-    ps.radius = 6.f;
-    Obstacle orb;
-    orb.type = ObstacleType::Orb;
-    orb.box = {6.f, -400.f, 18.f, 400.f};
-    std::vector<Obstacle> obs = {orb};
+    ps.pos = {0.f, 105.f}; ps.mode = PlayerMode::Cube; ps.vy = 0.f;
+    ps.is_on_ground = true; ps.ground_y = 105.f;
+    ps.radius = 6.f; ps.speed = 1.f; ps.lookahead = 500.f;
+    Obstacle spike;
+    spike.type = ObstacleType::Hazard;
+    spike.box = {40.f, 96.f, 70.f, 105.f};   // gai ngay trên sàn
+    std::vector<Obstacle> obs = {spike};
 
-    Trajectory tr = predictTrajectory(ps, false, obs, 60, 1.0f);
-    check(tr.orb_touch.hit, "predictTrajectory phát hiện Orb trên đường");
-    check(tr.orb_touch.type == ObstacleType::Orb, "orb_touch đúng type Orb");
+    Trajectory rel = predictTrajectory(ps, false, obs, 60);
+    check(rel.hit.hit && rel.hit.type == ObstacleType::Hazard,
+          "Thả chạy trên sàn gặp gai -> Hazard");
+
+    Trajectory hold = predictTrajectory(ps, true, obs, 60);
+    bool clear = !(hold.hit.hit && hold.hit.type == ObstacleType::Hazard);
+    check(clear, "Giữ: nhảy qua gai (không đâm Hazard)");
+
+    bool jump = shouldHoldButton(ps, obs, false);
+    check(jump, "Gai phía trước trên sàn -> nên bấm giữ (nhảy)");
 }
 
 void test_orb_override_hold() {
-    std::printf("--- shouldHoldButton orb override ---\n");
-    // Nhánh thả rơi vào Orb trước Hazard phía sau -> phải bấm giữ.
+    std::printf("--- orb before hazard on ground ---\n");
     PlayerState ps;
-    ps.pos = {0.f, 0.f};
-    ps.mode = PlayerMode::Cube;
-    ps.vy = 0.f;
-    ps.radius = 6.f;
+    ps.pos = {0.f, 105.f}; ps.mode = PlayerMode::Cube; ps.vy = 0.f;
+    ps.is_on_ground = true; ps.ground_y = 105.f;
+    ps.radius = 6.f; ps.speed = 1.f; ps.lookahead = 500.f;
     std::vector<Obstacle> obs;
-    obs.push_back({AABB{6.f, -400.f, 14.f, 400.f}, ObstacleType::Orb});
-    obs.push_back({AABB{20.f, -400.f, 28.f, 400.f}, ObstacleType::Hazard});
-
+    obs.push_back({AABB{12.f, 0.f, 22.f, 300.f}, ObstacleType::Orb});
+    obs.push_back({AABB{34.f, 0.f, 46.f, 300.f}, ObstacleType::Hazard});
     bool hold = shouldHoldButton(ps, obs, false);
-    check(hold, "Orb trước Hazard -> bấm giữ đúng thời điểm");
+    check(hold, "Orb trước Hazard trên sàn -> bấm giữ đúng lúc");
 }
 
 void test_advanced_wave_clear() {
-    std::printf("--- shouldHoldButton advanced wave clear ---\n");
+    printf("--- shouldHoldButton advanced wave clear ---\n");
     PlayerState ps;
-    ps.pos = {0.f, 0.f};
-    ps.mode = PlayerMode::Wave;
-    ps.speed = 1.f;
+    ps.pos = {0.f, 0.f}; ps.mode = PlayerMode::Wave; ps.speed = 1.f;
     bool h = shouldHoldButton(ps, {}, false);
     check(h == false, "Wave trống: giữ trạng thái (không nhồi)");
 }
@@ -358,13 +347,13 @@ int main() {
     test_hold_wave_ship();
     test_hold_cube();
     test_wave_narrow_corridor_spam();
-    test_predict_cube_parabola();
-    test_predict_cube_hold_jump();
-    test_predict_orb_detection();
-    test_orb_override_hold();
-    test_advanced_wave_clear();
     test_gravity_portal_flips();
     test_anti_jitter();
+    test_ground_clamp_flat_release();
+    test_predict_cube_hold_jump();
+    test_release_hits_spike_jump_clears();
+    test_orb_override_hold();
+    test_advanced_wave_clear();
 
     std::printf("\n=== %d checks, %d failures ===\n", g_checks, g_failures);
     return g_failures == 0 ? 0 : 1;

@@ -154,13 +154,13 @@ bool shouldHoldButton(
 // 2 ĐƯỜNG CONG VẬT LÝ (Hold vs Release Trajectory)
 // --------------------------------------------------------------------------- //
 // Đơn vị: units/frame (60fps). y dương = hướng lên.
-inline constexpr float kBaseDxPerFrame = 0.42F;   // tốc độ nền 1x
-inline constexpr float kGravityPerFrame2 = 0.32F; // gia tốc rơi (units/frame^2)
-inline constexpr float kJumpV = 5.8F;
+inline constexpr float kBaseDxPerFrame = 5.77F;   // tốc độ nền 1x (60fps, 1 block=30u)
+inline constexpr float kGravityPerFrame2 = 0.78F; // gia tốc rơi (units/frame^2)
+inline constexpr float kJumpV = 11.2F;
 inline constexpr float kShipThrust = 0.9F;        // gia tốc giữ nút (Ship)
 inline constexpr float kUFOThrust = 1.2F;         // gia tốc giữ nút (UFO)
-inline constexpr float kMaxFall = 6.2F;
-inline constexpr float kMaxRise = 5.0F;
+inline constexpr float kMaxFall = 13.5F;
+inline constexpr float kMaxRise = 13.5F;
 
 struct PlayerState {
     Vec2 pos = {0.0F, 0.0F};
@@ -171,6 +171,8 @@ struct PlayerState {
     bool is_mini = false;
     float radius = 8.0F;          // bán kính hitbox nhân vật (mini nhỏ hơn)
     float lookahead = 500.0F;
+    bool is_on_ground = true;      // nhân vật đang đứng trên sàn
+    float ground_y = 105.0F;       // cao độ sàn GD mặc định (không rơi xuyên qua)
 };
 
 struct PredictHit {

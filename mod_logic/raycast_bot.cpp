@@ -184,7 +184,7 @@ Trajectory predictTrajectory(
                 break;
             case PlayerMode::Cube:
                 x += dx;
-                if (hold && i == 0)
+                if (hold && i == 0 && s.is_on_ground)
                     vy = upside ? -kJumpV : kJumpV;
                 else
                     vy += gv;
@@ -210,6 +210,8 @@ Trajectory predictTrajectory(
         }
         if (vy > kMaxRise) vy = kMaxRise;
         if (vy < -kMaxFall) vy = -kMaxFall;
+        // Chặn mặt sàn: khi không lật trọng lực, không cho rơi qua ground_y.
+        if (!upside && y < s.ground_y) { y = s.ground_y; vy = 0.f; }
 
         // Va chạm circle (x,y,r) vs từng obstacle; Portal/Orb KHÔNG chặn.
         for (std::size_t idx = 0; idx < obstacles.size(); ++idx) {

@@ -84,8 +84,11 @@ class $modify(PlayLayer) {
         bool m_holdHazard = false, m_relHazard = false;
     };
 
-    void update(float dt) {
-        PlayLayer::update(dt);
+    // Hook per-frame đáng tin trên android64 2.2091 (PlayLayer::update không
+    // ổn định) — gọi base rồi làm mọi việc + vẽ ngay trong hàm này.
+    void postUpdate(float dt) {
+        PlayLayer::postUpdate(dt);
+
         auto* player = this->m_player1;
         if (!player) return;
         auto pos = player->getPosition();
@@ -124,6 +127,8 @@ class $modify(PlayLayer) {
         m_fields->m_holdHazard = ht.hit.hit && ht.hit.type == gd_logics::ObstacleType::Hazard;
         m_fields->m_relHazard = rt.hit.hit && rt.hit.type == gd_logics::ObstacleType::Hazard;
 
+        this->renderDebug();
+
         if (!botEnabledVal()) return;
 
         bool desired = gd_logics::shouldHoldButton(st, m_fields->m_obs, m_fields->m_held);
@@ -140,8 +145,14 @@ class $modify(PlayLayer) {
         }
     }
 
-    void draw() {
-        PlayLayer::draw();
+    void onQuit() {
+        PlayLayer::onQuit();
+        m_fields->m_debug = nullptr;   // tránh con trỏ rác khi thoát màn chơi
+    }
+
+private:
+    // Vẽ 2 đường cong + khung hitbox (world-space trên m_objectLayer).
+    void renderDebug() {
         if (!this->m_objectLayer) return;
 
         if (!showCurvesVal() && !showHitboxesVal()) {
@@ -150,7 +161,7 @@ class $modify(PlayLayer) {
         }
         if (!m_fields->m_debug) {
             m_fields->m_debug = CCDrawNode::create();
-            this->m_objectLayer->addChild(m_fields->m_debug, 999);
+            this->m_objectLayer->addChild(m_fields->m_debug, 9999);
         }
         auto* dbg = m_fields->m_debug;
         dbg->clear();

@@ -6,7 +6,7 @@
     },
     "id": "netizen.gd-composer",
     "name": "GD Formula Bot (2 Physics Curves)",
-    "version": "v2.0.2",
+    "version": "v2.0.3",
     "developer": "maycockwollam-netizen",
     "description": "Bot Play thuần C++ dùng 2 đường cong vật lý Hold/Release + xử lý Portal/Orb. Không cần backend AI.",
     "tags": [
